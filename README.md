@@ -9,7 +9,9 @@ the script in that voice, animates the face and saves a finished video with
 optional captions. Everything runs locally: your photos, voices and clips never
 leave the computer, and no paid API or cloud service is needed.
 
-**[Download for Windows](https://github.com/scottconverse/civicavatar-studio/releases/tag/v1.0.0)**
+**[Download for Windows](https://github.com/scottconverse/civicavatar-studio/releases/tag/v1.0.0)** ·
+**[Website](https://scottconverse.github.io/civicavatar-studio/)** ·
+**[User guide](docs/USER-GUIDE.md)**
 
 ## Who it is for
 
@@ -71,6 +73,7 @@ each part from its public source and checks it. See [docs/SETUP.md](docs/SETUP.m
 - [Local API](docs/API.md) and [MCP server](docs/MCP.md).
 - [Setup and downloads](docs/SETUP.md).
 - [Components and licences](docs/COMPONENTS.md).
+- [Changelog](CHANGELOG.md).
 
 ## How it fits together
 
@@ -84,6 +87,14 @@ flowchart LR
     APP --> OLL["Ollama<br/>(optional Writer)"]
     APP --> FILES["Data folder<br/>presenters, clips, logs"]
 ```
+
+## Known issues
+
+Two small issues in 1.0.0 affect technical users only: a silent uninstall
+still shows a "removed" message, and a `settings.json` saved with a byte order
+mark is ignored. Details and workarounds are in the
+[technical guide](docs/TECHNICAL-GUIDE.md#known-issues-in-100). Both will be
+fixed in 1.0.1.
 
 ## Licence
 

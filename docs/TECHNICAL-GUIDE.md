@@ -15,6 +15,8 @@ default".
 - Default path: `%LOCALAPPDATA%\CivicAvatar\settings.json`.
 - Override the path with `CIVICAVATAR_SETTINGS`.
 - Use absolute paths for the folder keys.
+- Save the file as UTF-8 without a byte order mark (BOM). In 1.0.0 a file
+  with a BOM is ignored; see [Known issues](#known-issues-in-100).
 - An environment variable always beats the file, and the file beats the
   default.
 
@@ -213,6 +215,19 @@ Tools: `list_presenters`, `list_backgrounds`, `make_video`, `job_status`,
   log on failure.
 - The app prints its resolved paths at startup and logs them when
   `CIVICAVATAR_DEBUG_PATHS=1`.
+
+## Known issues in 1.0.0
+
+These will be fixed in 1.0.1. Neither stops you from making videos.
+
+- **Silent uninstall still shows a message.** `unins000.exe /VERYSILENT /SUPPRESSMSGBOXES`
+  removes the app, then shows the "CivicAvatar Studio has been removed" box and waits for
+  **OK**. A script that uninstalls the app must close that box.
+- **A `settings.json` with a byte order mark is ignored.** If the file starts with a UTF-8
+  byte order mark (BOM, three hidden bytes that Windows PowerShell 5 `Set-Content -Encoding utf8`
+  and some editors add), the app prints a warning and uses the built-in defaults instead. Save
+  the file as UTF-8 without a BOM, for example with Notepad on Windows 11 or with
+  `[IO.File]::WriteAllText(path, text)` in PowerShell.
 
 ## Building from source
 

@@ -46,3 +46,9 @@ admin prompt:
   (presenters, clips, downloads) is kept, and the uninstaller says so.
 
 The build needs `cargo`, `pnpm`, and `iscc` on PATH.
+
+## Known issue in 1.0.0
+
+`unins000.exe /VERYSILENT /SUPPRESSMSGBOXES` removes the app but still shows
+the "has been removed" message box and waits for OK. Fixed in 1.0.1. See the
+[technical guide](../docs/TECHNICAL-GUIDE.md#known-issues-in-100).

@@ -60,3 +60,10 @@ public release.
   release.
 - Apache-2.0 licence. The optional RVM cutout add-on is a separate GPL-3.0
   package.
+
+### Known issues
+
+- A silent uninstall (`/VERYSILENT /SUPPRESSMSGBOXES`) still shows the
+  "CivicAvatar Studio has been removed" message and waits for OK.
+- A `settings.json` that starts with a UTF-8 byte order mark is ignored; the
+  app warns and uses its defaults. Save the file as UTF-8 without a BOM.
