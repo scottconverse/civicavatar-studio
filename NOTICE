@@ -10,9 +10,11 @@ Name                     Licence                              Source
 -----------------------  -----------------------------------  ------------------------------------------------
 Gufo (voice + ears)      MIT                                  https://github.com/gufo-org/gufo
 FFmpeg / ffprobe         GPL-3.0-or-later                     https://github.com/GyanD/codexffmpeg
-Ollama (separate install MIT                                  https://ollama.com
-SoulX-FlashHead          Apache-2.0                           https://github.com/atfa/SoulX-FlashHead-ROCm
-LatentSync               Apache-2.0                           https://github.com/bytedance/LatentSync
+Ollama (separate)        MIT                                  https://ollama.com
+SoulX-FlashHead code     Apache-2.0                           https://github.com/atfa/SoulX-FlashHead-ROCm
+SoulX-FlashHead weights  Apache-2.0; LTX VAE (Lite) OpenRAIL-M https://huggingface.co/Soul-AILab/SoulX-FlashHead-1_3B
+LatentSync code          Apache-2.0                           https://github.com/bytedance/LatentSync
+LatentSync 1.5 weights   OpenRAIL++ (use rules apply)         https://huggingface.co/ByteDance/LatentSync-1.5
 RobustVideoMatting (RVM) GPL-3.0 (separate add-on)            https://github.com/PeterL1n/RobustVideoMatting
 Qwen3 TTS / ASR / aligner Apache-2.0                          https://huggingface.co/Qwen
 wav2vec2-base-960h       Apache-2.0                           https://huggingface.co/facebook/wav2vec2-base-960h

@@ -20,7 +20,7 @@ default".
 
 | Key | Default | What it sets |
 | --- | --- | --- |
-| `data_root` | `%LOCALAPPDATA%\CivicAvatar` | The folder all other data folds hang from |
+| `data_root` | `%LOCALAPPDATA%\CivicAvatar` | The folder all other data folders hang from |
 | `models_dir` | `<data_root>\models` | Model weights |
 | `tools_dir` | `<data_root>\tools` | FFmpeg, Gufo, engine source, the RVM add-on |
 | `gufo_dir` | `<tools_dir>\gufo` | The Gufo program |

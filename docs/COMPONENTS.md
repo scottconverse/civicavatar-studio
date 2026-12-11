@@ -1,10 +1,10 @@
-# Components and licences (Phase 6, draft)
+# Components and licences
 
 Every part the app loads or starts at run time, found by following the code (not the folder
 names). Sizes are the files on the development PC, in decimal GB. Paths in this file use
 placeholders: `<models folder>`, `<tools folder>`, `<data folder>`.
 
-Checked on 2026-12-10. Hash values are in `setup/manifest.draft.json`; the final, download-ready manifest is `setup/manifest.json` (Phase 6 wave 4).
+Checked on 2026-12-10 for version 1.0.0. The download-ready list with every URL, size and SHA-256 is `setup/manifest.json`.
 
 ## How this list was checked
 
@@ -22,7 +22,7 @@ Checked on 2026-12-10. Hash values are in `setup/manifest.draft.json`; the final
 
 | Part | Used for | Version / commit | Size | Licence | Source | Download at setup |
 |---|---|---|---|---|---|---|
-| `civic-avatar.exe` (ours) | Rust server and CLI; starts every other part | 0.3.0 (Cargo) | 8.9 MB | project licence, not chosen yet | this repo | no, ships with app |
+| `civic-avatar.exe` (ours) | Rust server and CLI; starts every other part | 1.0.0 (Cargo) | 8.9 MB | project licence, not chosen yet | this repo | no, ships with app |
 | UI build (ours) | React screens served at `/app` | this repo | TODO (not built in this checkout) | project licence | this repo | no, ships with app |
 | Gufo | Voice (Qwen3-TTS) and ears (Qwen3-ASR) servers, `gufo serve tts` / `gufo serve asr` (`rust-app/src/tts.rs:127`, `rust-app/src/adapters/ears.rs:48`) | 0.40.0, commit `37f2000f4a46aea9a63e481c1fa26c7b014d4f21` | 1.5 GB installed (exe 177 MB + ROCm DLLs) | MIT | [gufo-org/gufo v0.40.0 Windows asset](https://github.com/gufo-org/gufo/releases/download/v0.40.0/gufo-v0.40.0-windows-x86_64.zip), SHA-256 in the release's `.sha256` file | yes |
 | FFmpeg / ffprobe | Muxing, stills, audio, masks, probes (`rust-app/src/avatar.rs:16,52,398,561,602,646`, `rust-app/src/tts.rs:87`, `rust-app/src/worker.rs:843`, `rust-app/src/main.rs:628,683,731`, and the Python helpers listed below) | 9.1 full build (sealed copy); the development PC's PATH copy was `N-129046-g3a78197c4c-20261118` (Scoop folder 9.0.1) | 675 MB installed | GPL-3.0-or-later (build enables `--enable-gpl --enable-version3`) | GyanD/codexffmpeg release 9.1, asset `ffmpeg-9.1-full_build.zip`, SHA-256 in `setup/pins.json` | yes |
@@ -39,8 +39,7 @@ FlashHead, wav2vec2 and model files listed here (`app/backends/avatar.py:10,69-1
 
 ## Python environments
 
-Phase 6 wave 2 replaced the three development environments with sealed ones that
-can be rebuilt on a clean PC. `setup/build_envs.ps1` creates the base interpreter
+The three engine environments are sealed and can be rebuilt on a clean PC. `setup/build_envs.ps1` creates the base interpreter
 and each environment from `setup/locks/<engine>-amd.txt`: exact versions and a
 SHA-256 for every package, installed with the environment's own Python and
 `--no-deps --require-hashes`. All three write `include-system-site-packages = false`,
@@ -124,8 +123,8 @@ Local changes in the upstream trees:
 | Qwen3-ASR-1.7B | ears (`gufo serve asr`, model `qwen3-asr`) | `7278e1e70fe206f11671096ffdd38061171dd6e5` | 4.70 GB | per-file, see manifest | Apache-2.0 | https://huggingface.co/Qwen/Qwen3-ASR-1.7B | yes (Gufo model download) |
 | Inkling 2 Mini (`inkling-2-mini:latest`) | local Writer model, 26.1B, IQ4_NL | Ollama digest `7a228e6f7e559f9de447e4b5b7d0127b64b5747e18034d64e46e5908027cb8ba` | 19.0 GB | per-layer, see manifest | Apache-2.0 | https://ollama.com/library/inkling-2-mini | yes (separate Ollama pull) |
 
-Hashes shown short here are shortened with `…`; the full values are in
-`setup/manifest.draft.json`; `setup/manifest.json` has the same values plus download sizes.
+Hashes shown short here are shortened with `…`; the full values and download sizes are in
+`setup/manifest.json`.
 
 ## Our assets
 
@@ -135,7 +134,7 @@ Hashes shown short here are shortened with `…`; the full values are in
 | `app/assets/latentsync_mask.png` | LatentSync mask that keeps the neck from being repainted (`app/warm_latentsync_worker.py:44-47`) | 1,742 bytes | ours |
 | `rust-app/assets/test/test_sentence_16k.wav` | voice/ears/face test sentence, embedded with `include_bytes!` (`rust-app/src/adapters/mod.rs:28`) | 92,846 bytes | ours; test voice only |
 
-## Project licence choices (facts, no advice)
+## Licences (facts, not legal advice)
 
 - RVM code and weights are GPL-3.0. RVM is a separate GPL-3.0 add-on (`addons/rvm-cutout`, its
   own `LICENSE` and `README.md`). CivicAvatar (Apache-2.0) only starts `rvm_cutout.py` as a
@@ -152,39 +151,24 @@ Hashes shown short here are shortened with `…`; the full values are in
   OpenRAIL-M for the LTX VAE.
 - Gufo is MIT. The Qwen3-TTS, Qwen3-ASR, wav2vec2, ForcedAligner and Inkling 2 Mini models are
   Apache-2.0. YuNet and sd-vae-ft-mse are MIT. Whisper is MIT.
-- The repository has no top-level `LICENSE` file yet.
+- CivicAvatar Studio itself is Apache-2.0 (`LICENSE` at the repository root; third parts in `NOTICE`).
 
-## Blockers
+## Known limits in 1.0.0
 
-1. **InsightFace licence (DECIDED by the owner, Dec 10: keep buffalo_l).** CivicAvatar is local, free, open source (GPL-3.0) research software. A YuNet swap was built and measured (branch `p6-facedet`, not merged): lip-sync about equal, alignment differs by 2.5 px mean, so it is not better. Original note: `buffalo_l` is non-commercial research only, and LatentSync loads it
-   for every twin and hybrid photo job. A commercial release cannot ship this detector as is.
-2. **GPL-3.0 parts.** The FFmpeg build is GPL-3.0, called as a separate executable. RVM (code
-   and weights) is a separate GPL-3.0 add-on (`addons/rvm-cutout`) started as a separate
-   program, so it is not part of the Apache-2.0 app.
-3. **Gufo 0.40.0 release URL (fixed in wave 4).** The public asset is
-   `https://github.com/gufo-org/gufo/releases/download/v0.40.0/gufo-v0.40.0-windows-x86_64.zip`;
-   its SHA-256 matches the release's own `.sha256` file. The final `setup/manifest.json` pins it.
-4. **Environments are sealed (fixed in wave 2).** `setup/build_envs.ps1` rebuilds all three from
-   `setup/locks/*-amd.txt` with hash checks, and the environments no longer read the system
-   Python or the per-user site (`include-system-site-packages = false`, `PYTHONNOUSERSITE=1`,
-   pip with `--no-deps --require-hashes`). The old development environments described in wave 1
-   did borrow packages; they are no longer what the app runs.
-5. **Unpinned face detector.** `buffalo_l` is not requested with a revision; InsightFace's
-   download is not hash-checked by the app.
-6. **Untracked edits in the LatentSync tree.** Two extra YAML configs and one mask exist only on
-   this PC. They are not used by the app, but they must not be mistaken for part of the setup.
-7. **External Writer stack.** Ollama and its 19 GB model are a separate user install; the app only
-   calls `http://127.0.0.1:11434`.
-8. **FFmpeg and Python paths (fixed in wave 2).** Rust and the Python helpers the app starts now
-   call FFmpeg by full path: `CIVICAVATAR_FFMPEG_DIR`, else `<tools>/ffmpeg/bin`, else bare
-   `ffmpeg` on PATH with a warning (`ffmpeg_path_tests` in `config.rs`). The Python paths for all
-   three engines have env overrides (`CIVICAVATAR_FLASHHEAD_PYTHON`, `CIVICAVATAR_LATENTSYNC_PYTHON`,
-   `CIVICAVATAR_ALIGNER_PYTHON`). The `config.rs` defaults still point at development folders;
-   the release setup must set these variables (wave 4).
-9. **NVIDIA gap.** FlashHead ran on an NVIDIA card on 2026-12-08; LatentSync and the aligner have
-   not run on NVIDIA yet, and the pinned torch wheel above is ROCm-only. Gufo is an AMD gfx1151
-   ROCm engine, so the local voice and ears jobs have no NVIDIA engine in this stack.
-10. **Backgrounds.** The four studio images were generated on Dec 7 2026 with the Gemini image tools in Antigravity (originals in that tool's artifact folder). Kept by the owner.
+1. **InsightFace `buffalo_l` (face detector inside LatentSync).** Its publisher states it is for
+   non-commercial research use. CivicAvatar Studio is free, open-source, local software and keeps it.
+   It is a separate download (pinned by SHA-256 in `setup/manifest.json`), not part of the
+   Apache-2.0 program. If you plan commercial use, check its terms first. A YuNet (MIT) swap was
+   measured and was not better.
+2. **GPL-3.0 parts.** FFmpeg is GPL-3.0-or-later and runs as a separate program. The RVM cutout
+   (code and weights) is a separate GPL-3.0 add-on (`addons/rvm-cutout`) started as a separate
+   program. Neither is part of the Apache-2.0 program.
+3. **Hardware.** 1.0.0 supports Windows 11 on AMD Ryzen AI Max (Radeon 8060S class, `gfx1151`)
+   only. The pinned torch wheels are ROCm builds, and Gufo (voice and ears) is an AMD build.
+4. **Writer.** Ollama and its 19 GB model are a separate install; the app calls
+   `http://127.0.0.1:11434`.
+5. **Studio backgrounds.** The four studio images were generated with an AI image tool for this
+   project and ship with it.
 
 ## Totals
 
@@ -192,4 +176,4 @@ The weight files the default AMD path needs (Pro + wav2vec2 + LatentSync + Whisp
 buffalo_l + aligner + Gufo TTS/ASR + RVM + YuNet) are about **23.9 GB**. Adding the optional
 Lite pair adds 7.78 GB. The Gufo program is 1.5 GB and the FFmpeg build is 1.2 GB installed.
 Ollama and its model add 19.0 GB as a separate install, and the Python wheels add about 5.5 GB.
-Per-hardware totals are in the report.
+

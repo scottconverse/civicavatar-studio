@@ -51,7 +51,7 @@ Liveness. No body needed.
 {
   "status": "ok",
   "runtime": "rust-native",
-  "version": "0.3.0",
+  "version": "1.0.0",
   "local_only": true,
   "update_check": false,
   "gpu": "AMD Radeon 8060S (ROCm 10.0)"
@@ -86,7 +86,7 @@ The newest release, when the update check is on. Off means no network call at
 all:
 
 ```json
-{ "enabled": false, "current": "0.3.0" }
+{ "enabled": false, "current": "1.0.0" }
 ```
 
 On:
@@ -94,10 +94,10 @@ On:
 ```json
 {
   "enabled": true,
-  "current": "0.3.0",
-  "latest": "v0.4.0",
+  "current": "1.0.0",
+  "latest": "v1.1.0",
   "newer": true,
-  "url": "https://github.com/scottconverse/civic-avatar/releases/tag/v0.4.0",
+  "url": "https://github.com/scottconverse/civicavatar-studio/releases/tag/v1.1.0",
   "checked_at": "2026-12-10T12:00:00Z",
   "error": null
 }
