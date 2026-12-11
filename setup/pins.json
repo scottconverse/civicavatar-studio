@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "generated": "2026-12-10",
+  "notes": "Inputs for setup/build_envs.ps1. Hashes were computed on the build PC on 2026-12-10. Nothing here is guessed.",
+  "base_python": {
+    "kind": "CPython 3.13.5, 64-bit (NuGet package; full interpreter with venv and pip)",
+    "url": "https://www.nuget.org/api/v2/package/python/3.13.5",
+    "sha256": "fc496ae8aa3f7318704e24c4885c0cc0e3e6060c6e8af28aaa266226c01d96a1",
+    "size_bytes": 14309042,
+    "dest": "python313/tools/python.exe",
+    "why_3_13": "The ROCm torch wheels are cp313 (torch-2.13.0+rocm10.0.0-cp313-cp313-win_amd64.whl)."
+  },
+  "ffmpeg": {
+    "kind": "FFmpeg 9.1 full build (GyanD/codexffmpeg, GPL-3.0-or-later; zip asset so no 7-Zip is needed)",
+    "source_page": "https://github.com/GyanD/codexffmpeg/releases/tag/9.1",
+    "url": "https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-full_build.zip",
+    "sha256": "f9a83be8f97b8989a223a15e4af234accd0842bacf7c126af5a3aae759785e48",
+    "size_bytes": 264268459,
+    "dest": "tools/ffmpeg/bin/ffmpeg.exe",
+    "installed_bytes": 707500000,
+    "reports": "ffmpeg 9.1-full_build-www.gyan.dev"
+  },
+  "vendored_wheels": [
+    {
+      "file": "wheels/insightface-0.7.3-cp313-cp313-win_amd64.whl",
+      "sha256": "9c06256a9f20dc8e85ecbba3db6044541ac0b107b34002592315e7aa8be082ff",
+      "why": "insightface 0.7.3 has no public Windows cp313 wheel; PyPI only ships the sdist, which needs a C++ compiler. The wheel was built from the sdist on 2026-12-08 and is checked by hash."
+    }
+  ],
+  "source_archives": [
+    {
+      "package": "transformers",
+      "version": "5.28.0.dev0",
+      "url": "https://github.com/huggingface/transformers/archive/a1cb35ed6e4f49ff107f37a796857be3d49a94cc.zip",
+      "commit": "a1cb35ed6e4f49ff107f37a796857be3d49a94cc",
+      "sha256": "d4fd9579fa1aebee66d70f349431caf829933007cf3ff6bfcd6ab7508c32247d",
+      "why": "The aligner needs AutoProcessor.prepare_forced_aligner_inputs / decode_forced_alignment, which first appear after the 5.27.0 release; the dev commit is pinned instead."
+    }
+  ],
+  "indexes": {
+    "torch_rocm": "https://stable.repo.amd.com/rocm/pytorch/whl-next/",
+    "rocm_sdk": "https://stable.repo.amd.com/rocm/core/whl-next/",
+    "torch_cpu": "https://download.pytorch.org/whl/cpu",
+    "pypi": "https://pypi.org/simple"
+  }
+}

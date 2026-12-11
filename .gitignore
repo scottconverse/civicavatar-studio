@@ -1,0 +1,18 @@
+target/
+__pycache__/
+*.pyc
+repos/
+outputs/
+*.mp4
+*.wav
+*.mp3
+*.png
+!app/assets/latentsync_mask.png
+*.jpg
+!assets/backgrounds/*.jpg
+*.db
+.env
+.scratch/
+# Release builds (installer/build-release.ps1) and the built UI.
+dist/
+

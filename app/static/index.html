@@ -1,0 +1,1283 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>CivicAvatar Studio (Local AMD AI Presenter)</title>
+  <style>
+    :root {
+      --bg: #0b1120; --panel: #131c31; --panel2: #0f172a; --border: #26334d;
+      --text: #f8fafc; --muted: #cbd5e1; --accent: #38bdf8; --accent2: #14b8a6;
+      --warn: #f59e0b; --danger: #ef4444; --ok: #22c55e;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: "Segoe UI", system-ui, -apple-system, sans-serif; font-size: 15px;
+      background: var(--bg); color: var(--text); height: 100vh; display: flex; flex-direction: column; overflow: hidden;
+    }
+    header {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
+      padding: 12px 20px; background: var(--panel2); border-bottom: 1px solid var(--border); flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; }
+    .pill {
+      font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 999px;
+      background: rgba(20,184,166,0.16); color: #5eead4; border: 1px solid rgba(20,184,166,0.35);
+    }
+    nav.tabs { display: flex; gap: 6px; background: var(--bg); padding: 4px; border-radius: 10px; border: 1px solid var(--border); }
+    nav.tabs button {
+      background: transparent; color: var(--muted); border: 0; padding: 9px 18px; border-radius: 7px;
+      font-size: 15px; font-weight: 600; cursor: pointer;
+    }
+    nav.tabs button.active { background: #1e293b; color: #fff; box-shadow: inset 0 0 0 1px var(--border); }
+    .tab-pane { flex: 1; display: none; overflow: hidden; }
+    .tab-pane.active { display: flex; }
+
+    /* Studio Tab */
+    .studio-grid { flex: 1; display: grid; grid-template-columns: 510px 1fr; gap: 16px; padding: 16px; overflow: hidden; }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px; display: flex; flex-direction: column; gap: 13px;
+    }
+    .scroll-y { overflow-y: auto; }
+    label { font-size: 13px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; display: block; margin-bottom: 6px; }
+    input[type="text"], textarea, select {
+      width: 100%; background: var(--bg); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 10px 12px; font-size: 15px; font-family: inherit;
+    }
+    textarea { min-height: 130px; resize: vertical; line-height: 1.5; }
+    .row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .profile-box {
+      display: flex; align-items: center; gap: 12px; background: var(--panel2);
+      border: 1px solid var(--border); border-radius: 10px; padding: 10px;
+    }
+    .profile-box img { width: 64px; height: 64px; border-radius: 10px; object-fit: cover; border: 2px solid var(--accent2); }
+    .mode-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .mode-card {
+      background: var(--panel2); border: 2px solid var(--border); border-radius: 10px; padding: 11px 13px;
+      cursor: pointer; transition: border-color 0.15s, background 0.15s;
+    }
+    .mode-card.selected { border-color: var(--accent); background: rgba(56,189,248,0.08); }
+    .mode-card .m-title { font-weight: 700; font-size: 15px; display: flex; justify-content: space-between; }
+    .mode-card .m-sub { font-size: 13px; color: var(--muted); margin-top: 4px; }
+    .toggle {
+      display: flex; align-items: center; gap: 8px; background: var(--panel2);
+      border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 14px; cursor: pointer;
+      text-transform: none; letter-spacing: 0; color: var(--text);
+    }
+    .pace-row { background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; }
+    .pace-top { display: flex; justify-content: space-between; font-size: 14px; margin-bottom: 5px; }
+    input[type="range"] { width: 100%; accent-color: var(--accent); }
+    .meta-line { display: flex; justify-content: space-between; font-size: 13px; color: var(--muted); }
+    button {
+      border: 0; border-radius: 8px; padding: 11px 16px; font-weight: 600; font-size: 15px;
+      cursor: pointer; transition: transform 0.08s ease, filter 0.12s ease, opacity 0.15s;
+    }
+    button:hover { filter: brightness(1.1); }
+    button:active { transform: translateY(1px) scale(0.975); filter: brightness(0.92); }
+    button:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+    .btn-primary { background: linear-gradient(135deg, #0284c7, #0d9488); color: #fff; flex: 1; }
+    .btn-secondary { background: #26334d; color: var(--text); }
+    .btn-danger { background: rgba(239,68,68,0.2); color: #fca5a5; border: 1px solid rgba(239,68,68,0.45); }
+    .btn-rec { background: #dc2626; color: #fff; }
+    .btn-sm { padding: 7px 12px; font-size: 13.5px; }
+
+    /* 5-Step Pipeline Stepper */
+    .stepper { display: grid; grid-template-columns: repeat(5, 1fr); gap: 8px; }
+    .step {
+      background: var(--panel2); border: 1px solid var(--border); border-radius: 8px;
+      padding: 8px 8px; font-size: 13px; font-weight: 600; color: var(--muted); text-align: center; position: relative;
+    }
+    .step.done { border-color: rgba(34,197,94,0.45); color: #86efac; background: rgba(34,197,94,0.08); }
+    .step.active { border-color: var(--accent); color: #fff; background: rgba(56,189,248,0.14); animation: pulse 1.6s infinite; }
+    @keyframes pulse { 0%,100% { box-shadow: 0 0 0 0 rgba(56,189,248,0.35); } 50% { box-shadow: 0 0 0 4px rgba(56,189,248,0.08); } }
+    .spinner {
+      display: inline-block; width: 14px; height: 14px; border: 2px solid rgba(56,189,248,0.3);
+      border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; vertical-align: middle; margin-right: 6px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    .progress-bar { width: 100%; height: 9px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .progress-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #14b8a6); transition: width 0.4s ease; }
+    .monitor {
+      flex: 1; min-height: 280px; background: #060a14; border: 1px solid var(--border); border-radius: 10px;
+      display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 14px; overflow: hidden;
+    }
+    video { max-height: 100%; max-width: 100%; border-radius: 8px; background: #000; }
+    audio { width: 100%; max-width: 520px; }
+    .recent-strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+    .mini-card {
+      background: var(--panel2); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px;
+      cursor: pointer; display: flex; flex-direction: column; gap: 4px;
+    }
+    .mini-card.active { border-color: var(--accent); background: #16243d; }
+
+    /* Media Library Tab */
+    .lib-wrap { flex: 1; padding: 16px; overflow-y: auto; display: flex; flex-direction: column; gap: 14px; }
+    .lib-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(290px, 1fr)); gap: 14px; }
+    .media-card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 12px; overflow: hidden;
+      display: flex; flex-direction: column;
+    }
+    .media-thumb {
+      height: 170px; background: #060a14; display: flex; align-items: center; justify-content: center;
+      position: relative; overflow: hidden; cursor: pointer;
+    }
+    .media-thumb img { width: 100%; height: 100%; object-fit: cover; }
+    .media-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; }
+    .badge { font-size: 12px; font-weight: 700; padding: 3px 8px; border-radius: 5px; text-transform: uppercase; }
+    .b-SUCCEEDED { background: rgba(15,23,42,0.88); color: #86efac; border: 1px solid rgba(34,197,94,0.5); }
+    .b-RUNNING { background: rgba(15,23,42,0.88); color: #7dd3fc; border: 1px solid rgba(56,189,248,0.5); }
+    .b-QUEUED { background: rgba(15,23,42,0.88); color: #fcd34d; border: 1px solid rgba(245,158,11,0.5); }
+    .b-FAILED, .b-CANCELLED, .b-INTERRUPTED { background: rgba(15,23,42,0.88); color: #fca5a5; border: 1px solid rgba(239,68,68,0.5); }
+    .compare-bar {
+      display: none; grid-template-columns: 1fr 1fr; gap: 14px; background: var(--panel);
+      border: 1px solid var(--accent); border-radius: 12px; padding: 14px;
+    }
+    .compare-bar.open { display: grid; }
+
+    /* Presenters & Capture Tab */
+    .cap-grid { flex: 1; display: grid; grid-template-columns: 1.15fr 1fr; gap: 16px; padding: 16px; overflow: hidden; }
+    .cam-stage {
+      background: #060a14; border: 1px solid var(--border); border-radius: 10px;
+      width: 100%; aspect-ratio: 16 / 9; max-height: 58vh;
+      display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; flex-shrink: 0;
+    }
+    .cam-stage video { width: 100%; height: 100%; object-fit: contain; }
+    .meter-wrap { height: 10px; background: var(--bg); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .meter-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #22c55e, #f59e0b, #ef4444); transition: width 0.08s; }
+    .drop-zone {
+      border: 2px dashed var(--border); border-radius: 10px; padding: 14px; background: var(--panel2);
+      display: flex; flex-direction: column; gap: 8px;
+    }
+    pre.logs {
+      background: #060a14; color: #e2e8f0; border: 1px solid var(--border); border-radius: 8px;
+      padding: 12px; font-size: 13px; max-height: 160px; overflow: auto; margin: 0; white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>CivicAvatar Studio</span>
+      <span class="pill">100% Local AMD Radeon 8060S</span>
+    </div>
+    <nav class="tabs">
+      <button id="tabBtnStudio" class="active" onclick="switchTab('studio')">1. Studio</button>
+      <button id="tabBtnLibrary" onclick="switchTab('library')">2. Media Library (<span id="libCount">0</span>)</button>
+      <button id="tabBtnCapture" onclick="switchTab('capture')">3. Presenters &amp; Capture</button>
+    </nav>
+    <div style="display:flex;gap:8px;align-items:center">
+      <div style="display:flex;align-items:center;gap:4px;background:var(--bg);padding:3px 6px;border-radius:8px;border:1px solid var(--border)">
+        <span style="font-size:12px;color:var(--muted);padding:0 4px">Text:</span>
+        <button class="btn-secondary btn-sm" style="padding:4px 9px" onclick="stepZoom(-10)" title="Smaller text">A-</button>
+        <span id="zoomLabel" style="font-size:13px;font-weight:700;min-width:42px;text-align:center">100%</span>
+        <button class="btn-secondary btn-sm" style="padding:4px 9px" onclick="stepZoom(10)" title="Larger text">A+</button>
+      </div>
+      <button class="btn-secondary btn-sm" onclick="openOutputs()">Open Output Folder</button>
+    </div>
+  </header>
+
+  <!-- TAB 1: STUDIO -->
+  <div id="paneStudio" class="tab-pane active">
+    <div class="studio-grid">
+      <section class="card scroll-y">
+        <div>
+          <label>Presenter</label>
+          <div class="profile-box">
+            <img id="profileImg" src="" alt="Presenter" />
+            <div style="flex:1">
+              <select id="profileSelect" onchange="onProfileChange()"></select>
+              <div style="display:flex;justify-content:space-between;align-items:center;margin-top:5px">
+                <span style="font-size:11px;color:var(--muted)">Local portrait + voice clone</span>
+                <button class="btn-secondary btn-sm" style="padding:3px 8px;font-size:11px" onclick="switchTab('capture')">+ Record / Import</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="row2">
+          <div>
+            <label for="titleInput">Clip Title</label>
+            <input id="titleInput" type="text" value="Studio Clip" placeholder="e.g. News Intro" />
+          </div>
+          <div>
+            <label for="langSelect">Language</label>
+            <select id="langSelect">
+              <option value="English" selected>English</option>
+              <option value="Spanish">Spanish</option>
+              <option value="French">French</option>
+              <option value="German">German</option>
+              <option value="Portuguese">Portuguese</option>
+              <option value="Italian">Italian</option>
+              <option value="Chinese">Chinese</option>
+              <option value="Japanese">Japanese</option>
+              <option value="Korean">Korean</option>
+            </select>
+          </div>
+        </div>
+
+        <div>
+          <label for="scriptInput">Script (What Your Digital Twin Will Say)</label>
+          <textarea id="scriptInput" placeholder="Type or paste your script here...">This clip was generated completely locally in CivicAvatar Studio.</textarea>
+          <div class="meta-line" style="margin-top:4px">
+            <span id="wordCount">0 words</span>
+            <span id="estDur">Est. clip: ~0s</span>
+          </div>
+        </div>
+
+        <div>
+          <label>Render Mode (Stays Warm After First Run)</label>
+          <div class="mode-grid">
+            <div id="modeLite" class="mode-card" onclick="selectMode('lite')">
+              <div class="m-title"><span>Fast Mode</span><span style="color:#5eead4">Lite</span></div>
+              <div class="m-sub" id="etaLite">Fast (~2s per 1s video) | 5-10m</div>
+            </div>
+            <div id="modePro" class="mode-card selected" onclick="selectMode('pro')">
+              <div class="m-title"><span>Pro Mode</span><span style="color:#38bdf8">bfloat16</span></div>
+              <div class="m-sub" id="etaPro">Best detail (~11s per 1s video)</div>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label for="aspectSelect">Output Frame Format</label>
+          <select id="aspectSelect" onchange="syncBgControls()">
+            <option value="16:9" selected>16:9 Widescreen (1920x1080)</option>
+            <option value="1:1">1:1 Square (512x512 Native)</option>
+            <option value="9:16">9:16 Vertical (1080x1920 Shorts / Reels)</option>
+          </select>
+        </div>
+
+        <div id="bgControlsWrap">
+          <div class="row2">
+            <div>
+              <label for="bgSelect">Background (Local GPU Cutout)</label>
+              <select id="bgSelect" onchange="updateBgPreview()">
+                <option value="real_room" selected>Real Room (Seamless 16:9)</option>
+                <option value="blur_room">Bokeh Blurred Room (Cutout)</option>
+                <option value="studio_news">Color: Blue</option>
+                <option value="studio_dark">Color: Dark Slate</option>
+                <option value="studio_emerald">Color: Emerald</option>
+                <option value="studio_warm">Color: Warm Walnut</option>
+                <option value="studio_editorial">Color: Twilight Purple</option>
+                <option value="studio_light">Color: Light Gray</option>
+              </select>
+            </div>
+            <div>
+              <label for="layoutSelect">Presenter Layout</label>
+              <select id="layoutSelect">
+                <option value="center" selected>Center Presenter</option>
+                <option value="pip_br">Picture-in-Picture (Bottom-Right)</option>
+              </select>
+            </div>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;margin-top:8px">
+            <div id="bgSwatch" style="width:76px;height:44px;border-radius:7px;border:1px solid var(--border);flex-shrink:0;background:#1e293b;background-size:cover;background-position:center" title="Selected background preview"></div>
+            <input id="bgFileInput" type="file" accept="image/*,video/*" style="display:none" onchange="uploadCustomBg(this)" />
+            <button class="btn-secondary btn-sm" style="flex:1" onclick="document.getElementById('bgFileInput').click()">+ Upload Custom Background (Photo, Slide, or MP4)</button>
+          </div>
+        </div>
+
+        <div class="pace-row">
+          <div class="pace-top">
+            <span><strong>Speaking Pace (Next Render)</strong></span>
+            <span id="paceVal" style="color:var(--accent);font-weight:700">0.94x (Natural)</span>
+          </div>
+          <input id="paceSlider" type="range" min="0.82" max="1.10" step="0.02" value="0.94" />
+        </div>
+
+        <div class="row2">
+          <label class="toggle"><input id="levelAudio" type="checkbox" checked /><span>Broadcast Audio Leveling</span></label>
+          <label class="toggle"><input id="trimBreaths" type="checkbox" checked /><span>Clean Double-Breaths</span></label>
+        </div>
+
+        <div style="display:flex;gap:10px;margin-top:2px">
+          <button id="btnVoicePreview" class="btn-secondary" onclick="submitJob(true)">Voice Preview (~15s)</button>
+          <button id="btnGenerateVideo" class="btn-primary" onclick="submitJob(false)">Generate Avatar Video</button>
+        </div>
+      </section>
+
+      <section class="card" style="overflow:hidden">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+          <div>
+            <div id="selTitle" style="font-weight:700;font-size:16px">Ready to create</div>
+            <div id="selStage" style="font-size:12px;color:var(--muted)">Select a mode and click Generate Avatar Video</div>
+          </div>
+          <div style="display:flex;gap:8px" id="selActions"></div>
+        </div>
+
+        <div class="stepper" id="stepper">
+          <div class="step" id="st1">1. Voice Engine</div>
+          <div class="step" id="st2">2. Speech Clone</div>
+          <div class="step" id="st3">3. Audio Level</div>
+          <div class="step" id="st4">4. GPU Load</div>
+          <div class="step" id="st5">5. Video Render</div>
+        </div>
+
+        <div class="progress-bar"><div id="selProgress" class="progress-fill" style="width:0%"></div></div>
+
+        <div id="monitor" class="monitor">
+          <span style="color:var(--muted);font-size:14px">Your video or voice preview will play here.</span>
+        </div>
+
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <label style="margin:0">Latest Clips</label>
+          <div style="display:flex;gap:8px">
+            <button class="btn-secondary btn-sm" onclick="toggleLogs()">Toggle Logs</button>
+            <button class="btn-secondary btn-sm" onclick="switchTab('library')">Open Media Library &rarr;</button>
+          </div>
+        </div>
+        <div id="recentStrip" class="recent-strip"></div>
+        <pre id="logBox" class="logs" style="display:none"></pre>
+      </section>
+    </div>
+  </div>
+
+  <!-- TAB 2: MEDIA LIBRARY + SIDE-BY-SIDE COMPARE -->
+  <div id="paneLibrary" class="tab-pane">
+    <div class="lib-wrap">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <div>
+          <h3 style="margin:0">Media Library (Saved Locally on this PC)</h3>
+          <div style="font-size:12px;color:var(--muted)">Click any video to play in Studio, or check two videos to compare side by side.</div>
+        </div>
+        <div style="display:flex;gap:8px">
+          <button id="btnCompare" class="btn-secondary btn-sm" onclick="toggleCompare()">Side-by-Side Compare (0/2)</button>
+          <button class="btn-secondary btn-sm" onclick="openOutputs()">Open Folder</button>
+        </div>
+      </div>
+
+      <div id="compareBar" class="compare-bar">
+        <div>
+          <div id="cmpTitleA" style="font-weight:700;margin-bottom:6px">Clip A</div>
+          <video id="cmpVidA" controls style="width:100%;max-height:360px"></video>
+        </div>
+        <div>
+          <div id="cmpTitleB" style="font-weight:700;margin-bottom:6px">Clip B</div>
+          <video id="cmpVidB" controls style="width:100%;max-height:360px"></video>
+        </div>
+      </div>
+
+      <div id="libGrid" class="lib-grid"></div>
+    </div>
+  </div>
+
+  <!-- TAB 3: PRESENTERS & CAPTURE (WEBCAM + USB MIC + FILE PICKER) -->
+  <div id="paneCapture" class="tab-pane">
+    <div class="cap-grid">
+      <!-- Live Webcam & USB Mic Capture -->
+      <section class="card scroll-y">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <h3 style="margin:0">Live Webcam &amp; Microphone Capture</h3>
+          <button class="btn-secondary btn-sm" onclick="initDevices()">Enable Camera &amp; Mics</button>
+        </div>
+
+        <div class="row2">
+          <div>
+            <label for="camSelect">Webcam / Video Input</label>
+            <select id="camSelect" onchange="startPreviewStream()"></select>
+          </div>
+          <div>
+            <label for="micSelect">Microphone (USB Mic or Webcam Mic)</label>
+            <select id="micSelect" onchange="startPreviewStream()"></select>
+          </div>
+        </div>
+
+        <div id="capStatus" style="font-size:14px;color:#5eead4;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 12px">Click "Enable Camera &amp; Mics" to start your live preview.</div>
+
+        <div class="cam-stage">
+          <video id="camPreview" autoplay muted playsinline></video>
+          <svg id="frameGuide" viewBox="0 0 160 90" preserveAspectRatio="xMidYMid meet" style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;display:none">
+            <!-- Exact center square crop boundary -->
+            <rect x="35" y="1" width="90" height="88" rx="2" fill="none" stroke="rgba(56,189,248,0.45)" stroke-width="0.6" stroke-dasharray="2.5 2" />
+            <!-- Subtle head oval + shoulders guide -->
+            <ellipse cx="80" cy="37" rx="18" ry="23" fill="none" stroke="rgba(255,255,255,0.42)" stroke-width="0.7" stroke-dasharray="2 2" />
+            <path d="M 46 89 C 48 68, 60 63, 80 63 C 100 63, 112 68, 114 89" fill="none" stroke="rgba(255,255,255,0.35)" stroke-width="0.7" stroke-dasharray="2 2" />
+            <text x="80" y="7.5" text-anchor="middle" fill="rgba(56,189,248,0.75)" font-size="3.6" font-family="Segoe UI, sans-serif">CENTER HEAD INSIDE OVAL</text>
+          </svg>
+          <div id="snapCountdown" style="display:none;position:absolute;inset:0;align-items:center;justify-content:center;background:rgba(6,10,20,0.28);font-size:86px;font-weight:800;color:#fff;text-shadow:0 4px 24px rgba(0,0,0,0.85);pointer-events:none">3</div>
+          <canvas id="waveCanvas" style="position:absolute;inset:0;width:100%;height:100%;display:none"></canvas>
+          <div id="recBadge" style="display:none;position:absolute;top:12px;left:12px;background:rgba(220,38,38,0.92);color:#fff;font-size:12px;font-weight:700;padding:4px 10px;border-radius:999px;letter-spacing:0.04em">&#9679; REC 0:00</div>
+        </div>
+
+        <div>
+          <div class="meta-line"><span>Live Microphone Input Level</span><span id="recTimer" style="color:#fca5a5;font-weight:700"></span></div>
+          <div class="meter-wrap" style="margin-top:4px"><div id="micMeter" class="meter-fill"></div></div>
+        </div>
+
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+          <button id="btnSnap" class="btn-secondary" onclick="takeSnapshot()">Take Portrait Snapshot (3s)</button>
+          <button id="btnRecAV" class="btn-rec" onclick="toggleRecord('av')">Record Video + Audio</button>
+          <button id="btnRecAudio" class="btn-secondary" onclick="toggleRecord('audio')">Record Voice Sample Only</button>
+          <label style="display:flex;align-items:center;gap:6px;margin:0 0 0 auto;font-size:14px;text-transform:none;letter-spacing:0;cursor:pointer;color:var(--text)">
+            <input id="toggleGuide" type="checkbox" checked onchange="syncGuideVisibility()" />Framing Guide
+          </label>
+        </div>
+        <div style="font-size:13.5px;color:var(--muted)">Tip: For the most natural digital twin, look straight into the lens with a relaxed, closed-mouth expression and hands down.</div>
+        <div id="recPlaybackWrap" style="display:none;background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:8px 10px">
+          <div style="font-size:11px;color:#5eead4;font-weight:700;margin-bottom:6px">RECORDING PREVIEW (PLAY BEFORE SAVING)</div>
+          <div id="recPlayback"></div>
+        </div>
+      </section>
+
+      <!-- Save / Import Presenter Profile from Capture or Hard Disk -->
+      <section class="card scroll-y">
+        <h3 style="margin:0">Save Presenter Profile (Local Only)</h3>
+        <div style="font-size:14px;color:var(--muted);line-height:1.45">
+          Save captured webcam/mic samples OR pick existing photo, video, or audio files from your hard disk. Audio is automatically leveled and transcribed 100% locally via Gufo Qwen3-ASR.
+        </div>
+
+        <div class="row2">
+          <div>
+            <label for="impName">Presenter Name</label>
+            <input id="impName" type="text" value="" placeholder="e.g. Alex Rivera" />
+          </div>
+          <div>
+            <label for="impTarget">Target Profile</label>
+            <select id="impTarget" onchange="onImpTargetChange()">
+              <option value="__new__">+ Create New Presenter</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="drop-zone">
+          <label style="margin:0">1. Portrait Photo or Video Frame (Snapshot or File Picker)</label>
+          <input id="filePortrait" type="file" accept="image/*,video/*" style="font-size:14px" />
+          <div id="portraitPicked" style="font-size:14px;color:#5eead4">No new portrait selected yet.</div>
+          <img id="portraitPreviewImg" style="display:none;width:110px;height:110px;object-fit:cover;border-radius:8px;border:2px solid var(--accent2);margin-top:4px" alt="Portrait Preview" />
+        </div>
+
+        <div class="drop-zone">
+          <label style="margin:0">2. Voice Sample Audio or Video (Mic Recording or File Picker)</label>
+          <input id="fileAudio" type="file" accept="audio/*,video/*" style="font-size:14px" />
+          <div id="audioPicked" style="font-size:14px;color:#5eead4">No new voice clip selected yet.</div>
+        </div>
+
+        <div>
+          <label for="impTranscript">Voice Transcript (Leave blank to auto-transcribe locally)</label>
+          <textarea id="impTranscript" style="min-height:70px" placeholder="Leave blank for automatic local Qwen3-ASR transcription..."></textarea>
+        </div>
+
+        <button id="btnSaveProfile" class="btn-primary" style="flex:0 0 auto" onclick="saveProfileMedia()">Save Presenter Profile Locally</button>
+        <div id="saveProfileMsg" style="font-size:12px;color:#86efac"></div>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    let jobs = [], profiles = [], selectedId = null, selectedMode = 'pro', showLogs = false;
+    let compareIds = [];
+    let currentStream = null, mediaRecorder = null, recordedChunks = [], recMode = null, recStart = 0, recTimerInt = null;
+    let capturedPortraitBlob = null, capturedAudioBlob = null;
+    let audioCtx = null, analyser = null, meterRaf = null;
+
+    const scriptEl = document.getElementById('scriptInput');
+    const paceEl = document.getElementById('paceSlider');
+
+    function stopCaptureStream() {
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        try { mediaRecorder.stop(); } catch (_) {}
+      }
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+        currentStream = null;
+      }
+      if (meterRaf) { cancelAnimationFrame(meterRaf); meterRaf = null; }
+      if (audioCtx) { try { audioCtx.close(); } catch (_) {} audioCtx = null; analyser = null; }
+      const vid = document.getElementById('camPreview');
+      if (vid) vid.srcObject = null;
+    }
+    window.addEventListener('beforeunload', stopCaptureStream);
+
+    function switchTab(name) {
+      ['studio','library','capture'].forEach(t => {
+        document.getElementById('pane' + t[0].toUpperCase() + t.slice(1)).classList.toggle('active', t === name);
+        document.getElementById('tabBtn' + t[0].toUpperCase() + t.slice(1)).classList.toggle('active', t === name);
+      });
+      if (name !== 'capture' && currentStream) stopCaptureStream();
+      if (name === 'library') renderLibrary();
+      if (name === 'capture' && !currentStream) initDevices();
+    }
+
+    function selectMode(m) {
+      selectedMode = m;
+      document.getElementById('modeLite').classList.toggle('selected', m === 'lite');
+      document.getElementById('modePro').classList.toggle('selected', m === 'pro');
+    }
+
+    function updateScriptMeta() {
+      const words = scriptEl.value.trim().split(/\s+/).filter(Boolean).length;
+      const pace = parseFloat(paceEl.value);
+      const sec = Math.max(1, Math.round((words / 2.35) / pace));
+      document.getElementById('wordCount').textContent = `${words} words`;
+      const mins = Math.floor(sec / 60), rem = sec % 60;
+      document.getElementById('estDur').textContent = mins > 0 ? `Est. clip: ~${mins}m ${rem}s` : `Est. clip: ~${rem}s`;
+      document.getElementById('paceVal').textContent = `${pace.toFixed(2)}x` + (Math.abs(pace - 0.94) < 0.01 ? ' (Natural)' : '');
+      const liteSec = Math.round(sec * 2.1);
+      const proSec = Math.round(sec * 11.2);
+      document.getElementById('etaLite').textContent = `Fast | Est. ~${liteSec < 60 ? liteSec + 's' : Math.round(liteSec/60) + 'm'} render (warm)`;
+      document.getElementById('etaPro').textContent = `Best detail | Est. ~${proSec < 60 ? proSec + 's' : Math.round(proSec/60) + 'm'} render (warm)`;
+    }
+    scriptEl.addEventListener('input', updateScriptMeta);
+    paceEl.addEventListener('input', updateScriptMeta);
+    updateScriptMeta();
+
+    function syncBgControls() {
+      const ar = document.getElementById('aspectSelect').value;
+      document.getElementById('bgControlsWrap').style.display = (ar === '1:1') ? 'none' : 'block';
+    }
+
+    async function loadBackgrounds(selectValue) {
+      const res = await fetch('/api/backgrounds');
+      if (!res.ok) return;
+      const d = await res.json();
+      const sel = document.getElementById('bgSelect');
+      const prev = selectValue || sel.value || 'real_room';
+      const rooms = [
+        '<option value="real_room">Real Room (Seamless 16:9)</option>',
+        '<option value="blur_room">Bokeh Blurred Room (Cutout)</option>'
+      ];
+      const colors = [
+        '<option value="studio_news">Color: Blue</option>',
+        '<option value="studio_dark">Color: Dark Slate</option>',
+        '<option value="studio_emerald">Color: Emerald</option>',
+        '<option value="studio_warm">Color: Warm Walnut</option>',
+        '<option value="studio_editorial">Color: Twilight Purple</option>',
+        '<option value="studio_light">Color: Light Gray</option>'
+      ];
+      const customs = (d.custom || []).map(f => `<option value="custom:${f}">Custom: ${f}</option>`);
+      sel.innerHTML = rooms.concat(customs).concat(colors).join('');
+      if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+      updateBgPreview();
+    }
+
+    function updateBgPreview() {
+      const sw = document.getElementById('bgSwatch');
+      const v = document.getElementById('bgSelect').value;
+      if (!sw) return;
+      const styles = {
+        real_room: 'linear-gradient(135deg,#334155,#1e293b)',
+        blur_room: 'radial-gradient(circle at 50% 35%, #64748b, #1e293b 70%)',
+        studio_news: 'radial-gradient(circle at 50% 35%, #2c5a93, #0f1d36 72%)',
+        studio_dark: 'radial-gradient(circle at 50% 30%, #283a5e, #0e1628 70%)',
+        studio_emerald: 'radial-gradient(circle at 50% 35%, #20645c, #0b2422 72%)',
+        studio_warm: 'radial-gradient(circle at 50% 32%, #684426, #241811 72%)',
+        studio_editorial: 'radial-gradient(circle at 50% 35%, #563468, #1c1528 72%)',
+        studio_light: 'radial-gradient(circle at 50% 35%, #f6f8fb, #cfd8e5 75%)'
+      };
+      sw.style.backgroundImage = styles[v] || 'linear-gradient(135deg,#0284c7,#0d9488)';
+    }
+
+    function playUiClick() {
+      try {
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+        const o = ac.createOscillator(), g = ac.createGain();
+        o.type = 'triangle'; o.frequency.value = 640;
+        g.gain.setValueAtTime(0.06, ac.currentTime);
+        g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + 0.045);
+        o.connect(g); g.connect(ac.destination);
+        o.start(); setTimeout(() => { o.stop(); ac.close(); }, 60);
+      } catch (_) {}
+    }
+    document.addEventListener('click', e => { if (e.target.closest('button')) playUiClick(); });
+
+    async function uploadCustomBg(input) {
+      const f = input.files[0];
+      if (!f) return;
+      const fd = new FormData();
+      fd.append('file', f, f.name);
+      try {
+        const res = await fetch('/api/backgrounds/upload', { method: 'POST', body: fd });
+        const raw = await res.text();
+        let d = null; try { d = JSON.parse(raw); } catch (_) {}
+        if (!res.ok) throw new Error((d && d.error) || raw || 'Upload failed');
+        await loadBackgrounds(d.bg_mode);
+      } catch (e) {
+        alert('Background upload failed: ' + e.message);
+      } finally {
+        input.value = '';
+      }
+    }
+
+    async function loadProfiles() {
+      const res = await fetch('/api/profiles');
+      profiles = await res.json();
+      const sel = document.getElementById('profileSelect');
+      sel.innerHTML = profiles.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
+      const tgt = document.getElementById('impTarget');
+      tgt.innerHTML = profiles.map(p => `<option value="${p.id}">Update ${p.name}</option>`).join('') + '<option value="__new__">+ Create New Presenter</option>';
+      onProfileChange();
+    }
+
+    function onProfileChange() {
+      const id = document.getElementById('profileSelect').value;
+      const p = profiles.find(x => x.id === id);
+      if (p?.portrait_url) document.getElementById('profileImg').src = `${p.portrait_url}?t=${Date.now()}`;
+    }
+
+    let isSubmitting = false;
+    async function submitJob(audioOnly) {
+      if (isSubmitting) return;
+      const script = scriptEl.value.trim();
+      if (!script) return alert('Please enter a script first.');
+      isSubmitting = true;
+      const btn = document.getElementById(audioOnly ? 'btnVoicePreview' : 'btnGenerateVideo');
+      const origTxt = btn ? btn.textContent : '';
+      if (btn) { btn.disabled = true; btn.textContent = audioOnly ? 'Starting Voice...' : 'Starting Render...'; }
+      try {
+        const res = await fetch('/api/jobs', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({
+            title: document.getElementById('titleInput').value.trim() || 'Studio Clip',
+            profile_id: document.getElementById('profileSelect').value,
+            script_text: script,
+            pace: parseFloat(paceEl.value),
+            level_audio: document.getElementById('levelAudio').checked,
+            trim_breaths: document.getElementById('trimBreaths').checked,
+            audio_only: audioOnly,
+            model_type: selectedMode,
+            language: document.getElementById('langSelect').value || 'English',
+            aspect_ratio: document.getElementById('aspectSelect').value || '16:9',
+            bg_mode: document.getElementById('bgSelect').value || 'real_room',
+            layout: document.getElementById('layoutSelect').value || 'center'
+          })
+        });
+        if (!res.ok) return alert('Failed to start job.');
+        const job = await res.json();
+        selectedId = job.id;
+        await refreshJobs();
+      } finally {
+        setTimeout(() => {
+          isSubmitting = false;
+          if (btn) { btn.disabled = false; btn.textContent = origTxt; }
+        }, 1200);
+      }
+    }
+
+    async function cancelJob(id) { await fetch(`/api/jobs/${id}/cancel`, { method: 'POST' }); await refreshJobs(); }
+    async function recoverJob(id) { await fetch(`/api/jobs/${id}/recover`, { method: 'POST' }); await refreshJobs(); }
+    async function deleteJob(id) {
+      if (!confirm('Delete this clip and its files?')) return;
+      await fetch(`/api/jobs/${id}`, { method: 'DELETE' });
+      if (selectedId === id) selectedId = null;
+      compareIds = compareIds.filter(x => x !== id);
+      await refreshJobs();
+    }
+    async function openOutputs() { await fetch('/api/open-outputs', { method: 'POST' }); }
+    function toggleLogs() {
+      showLogs = !showLogs;
+      document.getElementById('logBox').style.display = showLogs ? 'block' : 'none';
+      if (showLogs && selectedId) fetchLogs(selectedId);
+    }
+    async function fetchLogs(id) {
+      const r = await fetch(`/api/jobs/${id}/logs`);
+      if (r.ok) { const d = await r.json(); const b = document.getElementById('logBox'); b.textContent = d.logs || '(Waiting for logs...)'; b.scrollTop = b.scrollHeight; }
+    }
+
+    function updateStepper(job) {
+      const ids = ['st1','st2','st3','st4','st5'];
+      ids.forEach(i => document.getElementById(i).className = 'step');
+      if (!job) return;
+      if (job.status === 'SUCCEEDED') { ids.forEach(i => document.getElementById(i).classList.add('done')); return; }
+      if (job.status !== 'RUNNING') return;
+      const pct = job.progress_pct || 0;
+      const stg = (job.stage || '').toLowerCase();
+      let activeIdx = 0;
+      if (stg.includes('rendering')) activeIdx = 4;
+      else if (stg.includes('loading')) activeIdx = 3;
+      else if (pct >= 24) activeIdx = 2;
+      else if (stg.includes('synthesizing speech')) activeIdx = 1;
+      for (let i = 0; i < 5; i++) {
+        const el = document.getElementById(ids[i]);
+        if (i < activeIdx) el.classList.add('done');
+        else if (i === activeIdx) el.classList.add('active');
+      }
+    }
+
+    let renderedMediaKey = null;
+    function renderSelected(job) {
+      if (!job) return;
+      updateStepper(job);
+      document.getElementById('selTitle').textContent = `${job.title} (${(job.model_type || 'pro').toUpperCase()})`;
+      const vram = job.peak_vram_gib ? ` | Peak VRAM: ${job.peak_vram_gib.toFixed(2)} GiB` : '';
+      const dur = job.duration_sec ? ` | ${job.duration_sec.toFixed(1)}s` : '';
+      const elSec = (job.status === 'RUNNING' && job.created_at) ? Math.max(0, Math.floor(Date.now()/1000 - job.created_at)) : null;
+      const elTxt = elSec !== null ? ` | Elapsed ${Math.floor(elSec/60)}m ${String(elSec%60).padStart(2,'0')}s` : '';
+      document.getElementById('selStage').textContent = `${job.stage}${elTxt}${dur}${vram}`;
+      document.getElementById('selProgress').style.width = `${job.progress_pct || 0}%`;
+
+      const acts = [];
+      if (job.status === 'RUNNING' || job.status === 'QUEUED') acts.push(`<button class="btn-danger btn-sm" onclick="cancelJob('${job.id}')">Cancel</button>`);
+      if (job.partial_mkv && !job.output_mp4) acts.push(`<button class="btn-secondary btn-sm" onclick="recoverJob('${job.id}')">Recover Partial</button>`);
+      if (job.status === 'SUCCEEDED' && job.output_mp4) acts.push(`<a href="/api/jobs/${job.id}/video" download><button class="btn-secondary btn-sm">Save MP4</button></a>`);
+      document.getElementById('selActions').innerHTML = acts.join('');
+
+      const mediaKey = job.status === 'SUCCEEDED'
+        ? `DONE:${job.id}:${job.output_mp4 || ''}:${job.output_wav || ''}`
+        : `LIVE:${job.id}:${job.status}:${job.stage}:${Math.round(job.progress_pct || 0)}:${elSec}`;
+      if (mediaKey !== renderedMediaKey) {
+        renderedMediaKey = mediaKey;
+        const mon = document.getElementById('monitor');
+        if (job.status === 'SUCCEEDED' && job.output_mp4) {
+          mon.innerHTML = `<video controls autoplay src="/api/jobs/${job.id}/video?t=${Date.now()}"></video>`;
+        } else if (job.status === 'SUCCEEDED' && job.output_wav) {
+          mon.innerHTML = `<div style="text-align:center;width:100%"><div style="margin-bottom:10px;color:#5eead4;font-weight:600">Voice Preview Ready (${Number(job.pace).toFixed(2)}x pace, leveled)</div><audio controls autoplay src="/api/jobs/${job.id}/audio?t=${Date.now()}"></audio></div>`;
+        } else if (job.status === 'FAILED' || job.status === 'CANCELLED') {
+          mon.innerHTML = `<span style="color:#fca5a5">${job.error_msg || job.stage}</span>`;
+        } else {
+          const stgL = (job.stage || '').toLowerCase();
+          let hint = 'Running 100% locally on your AMD Radeon 8060S GPU.';
+          if (job.status === 'QUEUED') hint = 'Another job is currently using the GPU. Your clip will start automatically right after it finishes.';
+          else if (stgL.includes('loading')) hint = 'First run loads a large ~7 GB AI model onto your Radeon GPU (about 1 to 4 minutes the first time). After this clip, the model stays warm and starts in ~1 second.';
+          else if (stgL.includes('synthesizing')) hint = 'Cloning and mastering your voice locally via Qwen3-TTS (~20-35 seconds).';
+          else if (stgL.includes('cutting out') || stgL.includes('compositing')) hint = 'Cutting out presenter & compositing your 16:9 background on Radeon GPU (~10-25 seconds).';
+          else if (stgL.includes('rendering')) hint = (job.model_type === 'pro' ? 'Generating smooth 25 FPS video in Pro Mode (takes ~11 seconds of GPU time per second of finished video for maximum face detail).' : 'Generating smooth 25 FPS video in Fast Mode (takes ~2 seconds of GPU time per second of finished video).');
+          mon.innerHTML = `<div style="text-align:center;max-width:540px;padding:12px"><div style="font-size:17px;font-weight:700;margin-bottom:8px"><span class="spinner"></span>${job.stage}</div><div style="font-size:14px;color:var(--accent);font-weight:600;margin-bottom:10px">${Math.round(job.progress_pct || 0)}% complete${elTxt}</div><div style="font-size:13.5px;color:var(--muted);line-height:1.45">${hint}</div></div>`;
+        }
+      }
+      if (showLogs) fetchLogs(job.id);
+    }
+
+    function renderLibrary() {
+      const grid = document.getElementById('libGrid');
+      grid.innerHTML = jobs.map(j => {
+        const isCmp = compareIds.includes(j.id);
+        const thumb = (j.status === 'SUCCEEDED' && j.output_mp4)
+          ? `<img src="/api/jobs/${j.id}/thumb" alt="${j.title}" />`
+          : `<div style="color:var(--muted);font-size:13px">${j.audio_only ? 'Voice Preview' : j.stage}</div>`;
+        return `
+          <div class="media-card">
+            <div class="media-thumb" onclick="selectedId='${j.id}';switchTab('studio');renderSelected(jobs.find(x=>x.id==='${j.id}'));">
+              ${thumb}
+              <span class="badge b-${j.status}" style="position:absolute;top:8px;right:8px">${j.status}</span>
+              ${j.duration_sec ? `<span class="badge" style="position:absolute;bottom:8px;right:8px;background:rgba(0,0,0,0.75);color:#fff">${j.duration_sec.toFixed(1)}s</span>` : ''}
+            </div>
+            <div class="media-body">
+              <div style="font-weight:700;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${j.title}</div>
+              <div class="meta-line"><span>${(j.model_type||'pro').toUpperCase()} | ${j.aspect_ratio || '1:1'} | ${Number(j.pace).toFixed(2)}x</span><span>${j.language || 'English'}</span></div>
+              <div style="display:flex;gap:6px;margin-top:4px;flex-wrap:wrap">
+                <button class="btn-secondary btn-sm" onclick="selectedId='${j.id}';switchTab('studio');renderSelected(jobs.find(x=>x.id==='${j.id}'));">Play</button>
+                ${j.output_mp4 ? `<button class="btn-secondary btn-sm" style="${isCmp ? 'outline:2px solid var(--accent)' : ''}" onclick="pickCompare('${j.id}')">${isCmp ? 'Selected' : 'Compare'}</button>` : ''}
+                ${j.output_mp4 ? `<a href="/api/jobs/${j.id}/video" download><button class="btn-secondary btn-sm">Save</button></a>` : ''}
+                <button class="btn-danger btn-sm" onclick="deleteJob('${j.id}')">Delete</button>
+              </div>
+            </div>
+          </div>`;
+      }).join('') || '<div style="color:var(--muted)">No clips yet.</div>';
+    }
+
+    function pickCompare(id) {
+      if (compareIds.includes(id)) compareIds = compareIds.filter(x => x !== id);
+      else { if (compareIds.length >= 2) compareIds.shift(); compareIds.push(id); }
+      document.getElementById('btnCompare').textContent = `Side-by-Side Compare (${compareIds.length}/2)`;
+      if (compareIds.length === 2) openCompare();
+      renderLibrary();
+    }
+
+    function openCompare() {
+      const a = jobs.find(x => x.id === compareIds[0]), b = jobs.find(x => x.id === compareIds[1]);
+      if (!a || !b) return;
+      document.getElementById('cmpTitleA').textContent = `${a.title} (${(a.model_type||'').toUpperCase()})`;
+      document.getElementById('cmpTitleB').textContent = `${b.title} (${(b.model_type||'').toUpperCase()})`;
+      document.getElementById('cmpVidA').src = `/api/jobs/${a.id}/video`;
+      document.getElementById('cmpVidB').src = `/api/jobs/${b.id}/video`;
+      document.getElementById('compareBar').classList.add('open');
+    }
+
+    function toggleCompare() {
+      const bar = document.getElementById('compareBar');
+      if (bar.classList.contains('open')) bar.classList.remove('open');
+      else if (compareIds.length === 2) openCompare();
+      else alert('Click "Compare" on two video cards below to view them side by side.');
+    }
+
+    async function refreshJobs() {
+      const res = await fetch('/api/jobs');
+      jobs = await res.json();
+      document.getElementById('libCount').textContent = jobs.length;
+      if (!selectedId && jobs.length > 0) selectedId = jobs[0].id;
+      const strip = document.getElementById('recentStrip');
+      strip.innerHTML = jobs.slice(0, 3).map(j => `
+        <div class="mini-card ${j.id === selectedId ? 'active' : ''}" onclick="selectedId='${j.id}';renderSelected(jobs.find(x=>x.id==='${j.id}'));refreshJobs();">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+            <span style="font-weight:600;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${j.title}</span>
+            <span class="badge b-${j.status}">${j.status}</span>
+          </div>
+          <div style="font-size:11px;color:var(--muted)">${(j.model_type||'pro').toUpperCase()} | ${j.aspect_ratio || '1:1'} | ${j.duration_sec ? j.duration_sec.toFixed(1)+'s' : j.stage}</div>
+        </div>
+      `).join('');
+      renderSelected(jobs.find(x => x.id === selectedId));
+      if (document.getElementById('paneLibrary').classList.contains('active')) renderLibrary();
+    }
+
+    // --- WEBCAM & USB MIC CAPTURE ---
+    function setCapStatus(msg, isErr) {
+      const el = document.getElementById('capStatus');
+      el.textContent = msg;
+      el.style.color = isErr ? '#fca5a5' : '#5eead4';
+    }
+
+    async function initDevices() {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setCapStatus('Browser media capture API is unavailable. Please open ' + location.origin + ' in Chrome or Edge.', true);
+        return;
+      }
+      setCapStatus('Requesting camera and microphone permission...', false);
+      // Stop any active stream before re-probing Windows DirectShow/MediaFoundation devices
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+        currentStream = null;
+      }
+      // Request full 1080p HD without forcing a frameRate that makes Logitech C920 downscale resolution
+      let probeStream = null;
+      try {
+        probeStream = await navigator.mediaDevices.getUserMedia({
+          video: { width: { min: 1280, ideal: 1920 }, height: { min: 720, ideal: 1080 } },
+          audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+        });
+      } catch (e1) {
+        try {
+          probeStream = await navigator.mediaDevices.getUserMedia({
+            video: { width: { ideal: 1920 }, height: { ideal: 1080 } },
+            audio: true
+          });
+        } catch (e2) {
+          try { probeStream = await navigator.mediaDevices.getUserMedia({ audio: true }); } catch (_) {}
+        }
+      }
+
+      const devs = await navigator.mediaDevices.enumerateDevices();
+      const cams = devs.filter(d => d.kind === 'videoinput');
+      // Hide Chrome's duplicate "default" and "communications" virtual aliases when physical devices are present
+      const allMics = devs.filter(d => d.kind === 'audioinput');
+      const physMics = allMics.filter(d => d.deviceId !== 'default' && d.deviceId !== 'communications');
+      const mics = physMics.length > 0 ? physMics : allMics;
+      const prevCam = document.getElementById('camSelect').value;
+      const prevMic = document.getElementById('micSelect').value;
+
+      document.getElementById('camSelect').innerHTML =
+        (cams.map((d, i) => `<option value="${d.deviceId}">${d.label || 'Camera ' + (i+1)}</option>`).join('') || '<option value="">No camera found</option>') +
+        '<option value="__none__">No Camera (Voice Only)</option>';
+      document.getElementById('micSelect').innerHTML =
+        (mics.map((d, i) => `<option value="${d.deviceId}">${d.label || 'Microphone ' + (i+1)}</option>`).join('') || '<option value="">No microphone found</option>') +
+        '<option value="__none__">No Microphone</option>';
+
+      // Match dropdowns to the active probeStream devices when no prior selection was made
+      if (probeStream) {
+        const vTrack = probeStream.getVideoTracks()[0];
+        const aTrack = probeStream.getAudioTracks()[0];
+        const vDev = vTrack && vTrack.getSettings ? vTrack.getSettings().deviceId : '';
+        const aDev = aTrack && aTrack.getSettings ? aTrack.getSettings().deviceId : '';
+        if (prevCam && cams.some(c => c.deviceId === prevCam)) document.getElementById('camSelect').value = prevCam;
+        else if (vDev && cams.some(c => c.deviceId === vDev)) document.getElementById('camSelect').value = vDev;
+        if (prevMic && mics.some(m => m.deviceId === prevMic)) document.getElementById('micSelect').value = prevMic;
+        else if (aDev && mics.some(m => m.deviceId === aDev)) document.getElementById('micSelect').value = aDev;
+      } else {
+        if (prevCam && cams.some(c => c.deviceId === prevCam)) document.getElementById('camSelect').value = prevCam;
+        if (prevMic && mics.some(m => m.deviceId === prevMic)) document.getElementById('micSelect').value = prevMic;
+      }
+
+      if (!probeStream && !cams.length && !mics.length) {
+        setCapStatus('Camera/mic permission was blocked or no devices were found. Check browser address bar permissions or use the file pickers on the right.', true);
+        return;
+      }
+
+      // If probeStream already matches the selected devices, attach it directly (avoids Windows C920 reopen lock!)
+      if (probeStream) {
+        const wantCam = document.getElementById('camSelect').value;
+        const wantMic = document.getElementById('micSelect').value;
+        const vDev = probeStream.getVideoTracks()[0]?.getSettings?.().deviceId || '';
+        const aDev = probeStream.getAudioTracks()[0]?.getSettings?.().deviceId || '';
+        const camOk = !wantCam || wantCam === '__none__' || vDev === wantCam;
+        const micOk = !wantMic || wantMic === '__none__' || aDev === wantMic;
+        if (camOk && micOk && probeStream.getTracks().length > 0) {
+          currentStream = probeStream;
+          const vid = document.getElementById('camPreview');
+          vid.srcObject = currentStream;
+          try { await vid.play(); } catch (_) {}
+          const hasVid = currentStream.getVideoTracks().length > 0;
+          const vs = hasVid && currentStream.getVideoTracks()[0].getSettings ? currentStream.getVideoTracks()[0].getSettings() : {};
+          const fpsTxt = vs.frameRate ? ` @ ${Math.round(vs.frameRate)}fps` : '';
+          const resTxt = (vs.width && vs.height) ? ` (${vs.width}x${vs.height}${fpsTxt})` : '';
+          document.getElementById('waveCanvas').style.display = hasVid ? 'none' : 'block';
+          syncGuideVisibility();
+          if (currentStream.getAudioTracks().length > 0) startMicMeter(currentStream);
+          setCapStatus((hasVid ? `Camera live${resTxt}` : 'Camera unavailable (close other app using webcam)') + ' | Mic live', !hasVid);
+          return;
+        }
+        probeStream.getTracks().forEach(t => t.stop());
+      }
+      await startPreviewStream();
+    }
+
+    async function startPreviewStream() {
+      if (currentStream) {
+        currentStream.getTracks().forEach(t => t.stop());
+        currentStream = null;
+      }
+      if (meterRaf) { cancelAnimationFrame(meterRaf); meterRaf = null; }
+      document.getElementById('micMeter').style.width = '0%';
+      // Wait for Windows C920 driver to release the device handle cleanly
+      await new Promise(r => setTimeout(r, 500));
+
+      const camId = document.getElementById('camSelect').value;
+      const micId = document.getElementById('micSelect').value;
+      const tracks = [];
+      const notes = [];
+      let hadErr = false;
+
+      if (camId && camId !== '__none__') {
+        let gotVid = false, lastErr = null;
+        for (let attempt = 0; attempt < 2 && !gotVid; attempt++) {
+          if (attempt > 0) await new Promise(r => setTimeout(r, 400));
+          try {
+            // Use exact deviceId so Chrome never silently falls back to a different camera (e.g. C920 when selecting Motorola Razr)
+            const vs = await navigator.mediaDevices.getUserMedia({
+              video: attempt === 0
+                ? { deviceId: { exact: camId }, width: { ideal: 1920 }, height: { ideal: 1080 } }
+                : { deviceId: { exact: camId } },
+              audio: false
+            });
+            vs.getVideoTracks().forEach(t => tracks.push(t));
+            const s = vs.getVideoTracks()[0]?.getSettings?.() || {};
+            const lbl = vs.getVideoTracks()[0]?.label || 'Camera';
+            const fpsTxt = s.frameRate ? ` @ ${Math.round(s.frameRate)}fps` : '';
+            notes.push(`${lbl} live${s.width && s.height ? ` (${s.width}x${s.height}${fpsTxt})` : ''}`);
+            gotVid = true;
+          } catch (e) { lastErr = e; }
+        }
+        if (!gotVid) {
+          hadErr = true;
+          notes.push('Selected camera unavailable (' + (lastErr ? lastErr.message : 'error') + ')');
+        }
+      }
+
+      if (micId && micId !== '__none__') {
+        try {
+          const as = await navigator.mediaDevices.getUserMedia({
+            video: false,
+            audio: { deviceId: { exact: micId }, echoCancellation: false, noiseSuppression: false, autoGainControl: false }
+          });
+          as.getAudioTracks().forEach(t => tracks.push(t));
+          notes.push('Mic live');
+        } catch (e1) {
+          try {
+            const as2 = await navigator.mediaDevices.getUserMedia({ video: false, audio: { deviceId: { exact: micId } } });
+            as2.getAudioTracks().forEach(t => tracks.push(t));
+            notes.push('Mic live');
+          } catch (e2) {
+            hadErr = true;
+            notes.push('Mic error: ' + e2.name + ' (' + e2.message + ')');
+          }
+        }
+      }
+
+      const vid = document.getElementById('camPreview');
+      const wave = document.getElementById('waveCanvas');
+      const hasVid = tracks.some(t => t.kind === 'video');
+      if (tracks.length > 0) {
+        currentStream = new MediaStream(tracks);
+        vid.srcObject = hasVid ? currentStream : null;
+        wave.style.display = hasVid ? 'none' : 'block';
+        syncGuideVisibility();
+        if (hasVid) { try { await vid.play(); } catch (_) {} }
+        if (currentStream.getAudioTracks().length > 0) startMicMeter(currentStream);
+        setCapStatus(notes.join(' | '), hadErr);
+      } else {
+        vid.srcObject = null;
+        wave.style.display = 'none';
+        setCapStatus(notes.join(' | ') || 'No camera or microphone active. Pick a device above or click Enable Camera & Mics.', true);
+      }
+    }
+
+    function startMicMeter(stream) {
+      if (audioCtx) { try { audioCtx.close(); } catch (_) {} }
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      const src = audioCtx.createMediaStreamSource(stream);
+      analyser = audioCtx.createAnalyser();
+      analyser.fftSize = 512;
+      src.connect(analyser);
+      const freqData = new Uint8Array(analyser.frequencyBinCount);
+      const timeData = new Uint8Array(analyser.fftSize);
+      const canvas = document.getElementById('waveCanvas');
+      const ctx = canvas.getContext('2d');
+
+      function tick() {
+        if (!analyser) return;
+        analyser.getByteFrequencyData(freqData);
+        const avg = freqData.reduce((a,b) => a+b, 0) / freqData.length;
+        document.getElementById('micMeter').style.width = `${Math.min(100, Math.round(avg * 1.8))}%`;
+
+        // Draw live oscilloscope waveform whenever canvas is visible
+        if (canvas.style.display !== 'none') {
+          if (canvas.width !== canvas.clientWidth || canvas.height !== canvas.clientHeight) {
+            canvas.width = canvas.clientWidth || 600;
+            canvas.height = canvas.clientHeight || 300;
+          }
+          analyser.getByteTimeDomainData(timeData);
+          const w = canvas.width, h = canvas.height;
+          ctx.fillStyle = '#060a14';
+          ctx.fillRect(0, 0, w, h);
+          // Subtle center reference line
+          ctx.strokeStyle = 'rgba(56,189,248,0.18)';
+          ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.moveTo(0, h/2); ctx.lineTo(w, h/2); ctx.stroke();
+          // Live waveform stroke (red when recording, cyan when monitoring)
+          const isRec = mediaRecorder && mediaRecorder.state === 'recording';
+          ctx.strokeStyle = isRec ? '#f87171' : '#38bdf8';
+          ctx.lineWidth = 2.5;
+          ctx.beginPath();
+          const slice = w / timeData.length;
+          for (let i = 0; i < timeData.length; i++) {
+            const v = timeData[i] / 128.0;
+            const y = (v * h) / 2;
+            if (i === 0) ctx.moveTo(0, y); else ctx.lineTo(i * slice, y);
+          }
+          ctx.stroke();
+        }
+        meterRaf = requestAnimationFrame(tick);
+      }
+      tick();
+    }
+
+    function syncGuideVisibility() {
+      const g = document.getElementById('frameGuide');
+      const cb = document.getElementById('toggleGuide');
+      const wave = document.getElementById('waveCanvas');
+      const hasVid = currentStream && currentStream.getVideoTracks().length > 0;
+      if (g) g.style.display = (cb && cb.checked && hasVid && wave.style.display === 'none') ? 'block' : 'none';
+    }
+
+    function playSnapBeep(freq, durMs) {
+      try {
+        const ac = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ac.createOscillator();
+        const gain = ac.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.value = 0.08;
+        osc.connect(gain); gain.connect(ac.destination);
+        osc.start();
+        setTimeout(() => { osc.stop(); ac.close(); }, durMs);
+      } catch (_) {}
+    }
+
+    let snapTimerBusy = false;
+    function takeSnapshot() {
+      const vid = document.getElementById('camPreview');
+      if (!vid.videoWidth) return alert('Start the camera first.');
+      if (snapTimerBusy) return;
+      snapTimerBusy = true;
+      const btn = document.getElementById('btnSnap');
+      const cd = document.getElementById('snapCountdown');
+      btn.disabled = true;
+      cd.style.display = 'flex';
+      let n = 3;
+      cd.textContent = String(n);
+      setCapStatus('Look straight at your webcam lens... capturing in 3...', false);
+      playSnapBeep(580, 90);
+
+      const iv = setInterval(() => {
+        n -= 1;
+        if (n > 0) {
+          cd.textContent = String(n);
+          setCapStatus(`Look straight at your webcam lens... capturing in ${n}...`, false);
+          playSnapBeep(580, 90);
+        } else {
+          clearInterval(iv);
+          cd.style.display = 'none';
+          playSnapBeep(880, 140);
+          captureSnapshotNow(vid);
+          btn.disabled = false;
+          snapTimerBusy = false;
+        }
+      }, 1000);
+    }
+
+    function captureSnapshotNow(vid) {
+      // Capture full 16:9 webcam frame so the backend saves both the seamless 1920x1080 room backdrop
+      // AND the exact matching center 760x760 square portrait for SoulX-FlashHead!
+      const c = document.createElement('canvas');
+      c.width = vid.videoWidth;
+      c.height = vid.videoHeight;
+      c.getContext('2d').drawImage(vid, 0, 0, c.width, c.height);
+      // Brief camera shutter flash feedback
+      const stage = vid.parentElement;
+      stage.style.outline = '3px solid #fff';
+      setTimeout(() => { stage.style.outline = ''; }, 200);
+      c.toBlob(b => {
+        capturedPortraitBlob = b;
+        const url = URL.createObjectURL(b);
+        const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        const dlName = `civicavatar-portrait-${ts}.png`;
+        document.getElementById('portraitPicked').textContent = `Captured full ${c.width}x${c.height} widescreen snapshot (saves 16:9 room + square portrait)!`;
+        const pImg = document.getElementById('portraitPreviewImg');
+        pImg.src = url;
+        pImg.style.display = 'block';
+        document.getElementById('recPlaybackWrap').style.display = 'block';
+        document.getElementById('recPlayback').innerHTML =
+          `<div style="display:flex;align-items:center;gap:12px">` +
+          `<img src="${url}" style="width:160px;height:90px;object-fit:cover;border-radius:8px;border:2px solid var(--accent2)" />` +
+          `<div style="display:flex;flex-direction:column;gap:6px">` +
+          `<div style="font-size:12px;color:#86efac;font-weight:600">16:9 Portrait Snapshot Captured (${c.width}x${c.height} PNG)</div>` +
+          `<div style="font-size:11px;color:var(--muted)">Ready on the right panel to click "Save Presenter Profile Locally", or download directly:</div>` +
+          `<a href="${url}" download="${dlName}"><button class="btn-secondary btn-sm">Download Snapshot PNG</button></a>` +
+          `</div></div>`;
+        setCapStatus(`Captured ${c.width}x${c.height} widescreen snapshot! Click "Save Presenter Profile Locally" on the right to apply it.`, false);
+      }, 'image/png');
+    }
+
+    function toggleRecord(mode) {
+      const badge = document.getElementById('recBadge');
+      const wave = document.getElementById('waveCanvas');
+      if (mediaRecorder && mediaRecorder.state === 'recording') {
+        mediaRecorder.stop();
+        clearInterval(recTimerInt);
+        badge.style.display = 'none';
+        document.getElementById('btnRecAV').textContent = 'Record Video + Audio';
+        document.getElementById('btnRecAudio').textContent = 'Record Voice Sample Only';
+        document.getElementById('recTimer').textContent = '';
+        if (currentStream && currentStream.getVideoTracks().length > 0) wave.style.display = 'none';
+        return;
+      }
+      if (!currentStream) return alert('Click "Enable Camera & Mics" first.');
+      recMode = mode;
+      const tracks = mode === 'audio' ? currentStream.getAudioTracks() : currentStream.getTracks();
+      if (!tracks.length) return alert('Selected device has no tracks for ' + mode);
+      if (mode === 'audio') wave.style.display = 'block';
+      const recStream = new MediaStream(tracks);
+      recordedChunks = [];
+      let recOpts = { audioBitsPerSecond: 192000 };
+      if (mode === 'av') {
+        recOpts.videoBitsPerSecond = 12000000;
+        for (const mt of ['video/webm;codecs=vp9,opus', 'video/webm;codecs=h264,opus', 'video/webm']) {
+          if (MediaRecorder.isTypeSupported(mt)) { recOpts.mimeType = mt; break; }
+        }
+      } else {
+        for (const mt of ['audio/webm;codecs=opus', 'audio/webm']) {
+          if (MediaRecorder.isTypeSupported(mt)) { recOpts.mimeType = mt; break; }
+        }
+      }
+      mediaRecorder = new MediaRecorder(recStream, recOpts);
+      mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(recordedChunks, { type: mode === 'audio' ? 'audio/webm' : 'video/webm' });
+        capturedAudioBlob = blob;
+        const url = URL.createObjectURL(blob);
+        const ts = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
+        const dlName = `civicavatar-${mode === 'audio' ? 'voice' : 'capture'}-${ts}.webm`;
+        document.getElementById('recPlaybackWrap').style.display = 'block';
+        document.getElementById('recPlayback').innerHTML = (mode === 'audio'
+          ? `<audio controls src="${url}" style="width:100%"></audio>`
+          : `<video controls src="${url}" style="width:100%;max-height:180px;border-radius:6px"></video>`) +
+          `<div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center"><span style="font-size:11px;color:var(--muted)">Saved to Downloads as ${dlName} if downloaded</span><a href="${url}" download="${dlName}"><button class="btn-secondary btn-sm">Download Clip</button></a></div>`;
+        document.getElementById('audioPicked').textContent = `Recorded ${mode === 'audio' ? 'voice sample' : 'video + audio'} (${(blob.size/1024).toFixed(0)} KB) ready to save!`;
+        if (mode === 'av' && !capturedPortraitBlob) {
+          capturedPortraitBlob = blob;
+          document.getElementById('portraitPicked').textContent = 'Will also extract portrait frame from recorded video!';
+        }
+      };
+      mediaRecorder.start();
+      recStart = Date.now();
+      badge.style.display = 'block';
+      badge.innerHTML = '&#9679; REC 0:00';
+      if (mode === 'av') document.getElementById('btnRecAV').textContent = 'Stop Recording';
+      else document.getElementById('btnRecAudio').textContent = 'Stop Voice Recording';
+      recTimerInt = setInterval(() => {
+        const s = Math.floor((Date.now() - recStart)/1000);
+        const t = `0:${String(s).padStart(2,'0')}`;
+        badge.innerHTML = `&#9679; REC ${t}`;
+        document.getElementById('recTimer').textContent = `REC ${t} (aim for 8-15s)`;
+      }, 250);
+    }
+
+    document.getElementById('filePortrait').addEventListener('change', e => {
+      if (e.target.files[0]) { capturedPortraitBlob = null; document.getElementById('portraitPicked').textContent = `File selected: ${e.target.files[0].name}`; }
+    });
+    document.getElementById('fileAudio').addEventListener('change', e => {
+      if (e.target.files[0]) { capturedAudioBlob = null; document.getElementById('audioPicked').textContent = `File selected: ${e.target.files[0].name}`; }
+    });
+
+    function onImpTargetChange() {
+      const val = document.getElementById('impTarget').value;
+      if (val === '__new__') {
+        document.getElementById('impName').value = '';
+        document.getElementById('impTranscript').value = '';
+        return;
+      }
+      const p = profiles.find(x => x.id === val);
+      if (p) {
+        document.getElementById('impName').value = p.name || '';
+        document.getElementById('impTranscript').value = p.transcript || '';
+      }
+    }
+
+    async function saveProfileMedia() {
+      const fd = new FormData();
+      const tgt = document.getElementById('impTarget').value;
+      if (tgt !== '__new__') fd.append('profile_id', tgt);
+      fd.append('display_name', document.getElementById('impName').value.trim() || 'Presenter');
+      fd.append('transcript', document.getElementById('impTranscript').value.trim());
+
+      const fp = document.getElementById('filePortrait').files[0];
+      if (fp) fd.append('portrait', fp, fp.name);
+      else if (capturedPortraitBlob) fd.append('portrait', capturedPortraitBlob, capturedPortraitBlob.type.includes('video') ? 'capture.webm' : 'snapshot.png');
+
+      const fa = document.getElementById('fileAudio').files[0];
+      if (fa) fd.append('audio', fa, fa.name);
+      else if (capturedAudioBlob) fd.append('audio', capturedAudioBlob, 'recording.webm');
+
+      if (!fp && !capturedPortraitBlob && !fa && !capturedAudioBlob && !document.getElementById('impTranscript').value.trim()) {
+        document.getElementById('saveProfileMsg').style.color = '#fca5a5';
+        document.getElementById('saveProfileMsg').textContent = 'Record a sample, take a snapshot, or pick a photo/audio file first.';
+        return;
+      }
+
+      const btn = document.getElementById('btnSaveProfile');
+      btn.disabled = true; btn.textContent = 'Processing & Auto-Transcribing Locally...';
+      document.getElementById('saveProfileMsg').style.color = '#5eead4';
+      document.getElementById('saveProfileMsg').textContent = 'Running FFmpeg + local Gufo Qwen3-ASR...';
+      try {
+        const res = await fetch('/api/profiles/import', { method: 'POST', body: fd });
+        const raw = await res.text();
+        let d = null;
+        try { d = JSON.parse(raw); } catch (_) {}
+        if (!res.ok) throw new Error((d && d.error) || raw || `HTTP ${res.status}`);
+        document.getElementById('saveProfileMsg').style.color = '#86efac';
+        document.getElementById('saveProfileMsg').textContent = `Saved profile "${d.profile_id}" locally!` + (d.transcript ? ` Transcript: "${d.transcript}"` : '');
+        capturedPortraitBlob = null; capturedAudioBlob = null;
+        document.getElementById('filePortrait').value = '';
+        document.getElementById('fileAudio').value = '';
+        await loadProfiles();
+      } catch (e) {
+        document.getElementById('saveProfileMsg').style.color = '#fca5a5';
+        document.getElementById('saveProfileMsg').textContent = 'Error: ' + e.message;
+      } finally {
+        btn.disabled = false; btn.textContent = 'Save Presenter Profile Locally';
+      }
+    }
+
+    // --- ACCESSIBLE TEXT SIZE / ZOOM ---
+    let uiZoom = parseInt(localStorage.getItem('civicavatar_zoom') || '120', 10);
+    function applyZoom() {
+      uiZoom = Math.max(90, Math.min(180, uiZoom));
+      document.body.style.zoom = (uiZoom / 100).toString();
+      document.body.style.height = (10000 / uiZoom).toFixed(2) + 'vh';
+      const lbl = document.getElementById('zoomLabel');
+      if (lbl) lbl.textContent = uiZoom + '%';
+      localStorage.setItem('civicavatar_zoom', String(uiZoom));
+    }
+    function stepZoom(delta) { uiZoom += delta; applyZoom(); }
+    applyZoom();
+
+    loadProfiles();
+    loadBackgrounds();
+    syncBgControls();
+    refreshJobs();
+    setInterval(refreshJobs, 2000);
+  </script>
+</body>
+</html>

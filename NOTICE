@@ -1,0 +1,32 @@
+CivicAvatar Studio
+Copyright 2026 the CivicAvatar Studio authors
+
+This product includes or downloads the third-party components listed below.
+None of them is bundled in the installer; the Setup page downloads each one
+from its public source. The licence shown is the one recorded in
+setup/manifest.json and docs/COMPONENTS.md.
+
+Name                     Licence                              Source
+-----------------------  -----------------------------------  ------------------------------------------------
+Gufo (voice + ears)      MIT                                  https://github.com/gufo-org/gufo
+FFmpeg / ffprobe         GPL-3.0-or-later                     https://github.com/GyanD/codexffmpeg
+Ollama (separate install MIT                                  https://ollama.com
+SoulX-FlashHead          Apache-2.0                           https://github.com/atfa/SoulX-FlashHead-ROCm
+LatentSync               Apache-2.0                           https://github.com/bytedance/LatentSync
+RobustVideoMatting (RVM) GPL-3.0 (separate add-on)            https://github.com/PeterL1n/RobustVideoMatting
+Qwen3 TTS / ASR / aligner Apache-2.0                          https://huggingface.co/Qwen
+wav2vec2-base-960h       Apache-2.0                           https://huggingface.co/facebook/wav2vec2-base-960h
+SD VAE (ft-mse)          MIT                                  https://huggingface.co/stabilityai/sd-vae-ft-mse
+YuNet face detector      MIT                                  https://github.com/opencv/opencv_zoo
+InsightFace (buffalo_l)  InsightFace model zoo, non-commercial research only
+                                                              https://github.com/deepinsight/insightface
+CPython 3.13.5           PSF-2.0                              https://www.python.org
+PyTorch and the ROCm packages  BSD-3-Clause and per-package licences
+                                                              https://pytorch.org
+Python packages in the sealed environments  per package; see setup/locks/
+
+The RVM cutout add-on is a separate GPL-3.0 package. CivicAvatar Studio
+(Apache-2.0) starts it as a separate program and does not import its code.
+
+FFmpeg is downloaded at setup from its official builder and is not part of
+this installer.

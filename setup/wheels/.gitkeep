@@ -1,0 +1,2 @@
+# The vendored insightface wheel is a release asset (see setup/manifest.json).
+# setup/build_envs.ps1 -WheelsDir can point here.

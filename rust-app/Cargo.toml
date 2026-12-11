@@ -1,0 +1,36 @@
+[package]
+name = "civic-avatar"
+version = "1.0.0"
+edition = "2021"
+description = "CivicAvatar Studio - Local AMD AI Presenter Studio"
+
+[[bin]]
+name = "civic-avatar"
+path = "src/main.rs"
+
+# The shortcut target: starts the app with no console window (replaces the
+# VBScript launcher). See src/launcher.rs.
+[[bin]]
+name = "civic-avatar-launcher"
+path = "src/launcher.rs"
+
+[dependencies]
+axum = { version = "0.7", features = ["multipart"] }
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.32", features = ["bundled"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "multipart", "rustls-tls", "stream"] }
+sha2 = "0.10"
+zip = "2"
+futures-util = "0.3"
+uuid = { version = "1", features = ["v4"] }
+regex = "1"
+chrono = "0.4"
+tower = { version = "0.5", features = ["util"] }
+tower-http = { version = "0.6", features = ["fs"] }
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+strip = true

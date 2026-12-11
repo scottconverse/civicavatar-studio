@@ -1,0 +1,6 @@
+# Minimal deps for the app tests that run without the GPU/model stack.
+# torch, librosa and the LatentSync/FlashHead packages are NOT installed in CI;
+# tests that need them skip (see addons/rvm-cutout/test_rvm_cutout.py).
+numpy>=1.26
+pillow>=10
+pytest>=8
