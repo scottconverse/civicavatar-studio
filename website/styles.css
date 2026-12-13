@@ -291,6 +291,29 @@ summary:focus-visible {
 
 /* Sections */
 
+.screens {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr));
+  gap: 1.5rem;
+  align-items: start;
+  margin-top: 1.5rem;
+}
+
+.screens figure {
+  margin: 0;
+}
+
+.screens img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 12px;
+}
+
+.screens figcaption {
+  margin-top: 0.5rem;
+}
+
 .section {
   padding: 72px 0;
 }
