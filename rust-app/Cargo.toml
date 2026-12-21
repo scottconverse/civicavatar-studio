@@ -1,6 +1,6 @@
 [package]
 name = "civic-avatar"
-version = "1.1.1"
+version = "1.1.2"
 edition = "2021"
 description = "CivicAvatar Studio - Local AMD AI Presenter Studio"
 

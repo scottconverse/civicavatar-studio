@@ -105,12 +105,54 @@ def pick_dtype(torch):
     return torch.float16 if fp16_ok else torch.float32
 
 
+def _paste_surrounding_pixels_back_feathered(
+    decoded_latents, pixel_values, masks, device, weight_dtype
+):
+    """Blend decoded pixels into a mouth mask with an inward feather."""
+    import torch
+    import torch.nn.functional as F
+
+    pixel_values = pixel_values.to(device=device, dtype=weight_dtype)
+    masks_f32 = masks.to(device=device, dtype=torch.float32)
+    height, width = masks_f32.shape[-2:]
+    radius = min(round(height / 16), (min(height, width) - 1) // 2)
+    kernel_size = 2 * radius + 1
+    pooled = F.avg_pool2d(
+        masks_f32,
+        kernel_size=(1, kernel_size),
+        stride=1,
+        padding=(0, radius),
+        count_include_pad=False,
+    )
+    pooled = F.avg_pool2d(
+        pooled,
+        kernel_size=(kernel_size, 1),
+        stride=1,
+        padding=(radius, 0),
+        count_include_pad=False,
+    )
+
+    alpha = ((pooled - 0.5) * 2.0).clamp(0.0, 1.0)
+    alpha = alpha * alpha * (3.0 - 2.0 * alpha)
+    alpha = (alpha * masks_f32).to(dtype=weight_dtype)
+    return torch.lerp(pixel_values, decoded_latents, alpha)
+
+
 def build_pipeline(config, ckpt, dtype):
     from diffusers import AutoencoderKL, DDIMScheduler
     from latentsync.models.unet import UNet3DConditionModel
     from latentsync.pipelines.lipsync_pipeline import LipsyncPipeline
     from latentsync.whisper.audio2feature import Audio2Feature
     from omegaconf import OmegaConf
+
+    class _FeatheredLipsyncPipeline(LipsyncPipeline):
+        @staticmethod
+        def paste_surrounding_pixels_back(
+            decoded_latents, pixel_values, masks, device, weight_dtype
+        ):
+            return _paste_surrounding_pixels_back_feathered(
+                decoded_latents, pixel_values, masks, device, weight_dtype
+            )
 
     scheduler = DDIMScheduler.from_pretrained("configs")
     if config.model.cross_attention_dim == 768:
@@ -133,7 +175,7 @@ def build_pipeline(config, ckpt, dtype):
         OmegaConf.to_container(config.model), ckpt, device="cpu"
     )
     unet = unet.to(dtype=dtype)
-    return LipsyncPipeline(
+    return _FeatheredLipsyncPipeline(
         vae=vae, audio_encoder=audio_encoder, unet=unet, scheduler=scheduler
     ).to("cuda")
 

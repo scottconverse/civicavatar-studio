@@ -7,8 +7,8 @@ and a voice you have permission to use.
 ## Install and download the engines
 
 You need Windows 11 x64 and an AMD Ryzen AI Max system with Radeon 8060S-class
-graphics (`gfx1151`). Download `CivicAvatar-Studio-Setup-1.1.1.exe` from the
-[release page](https://github.com/scottconverse/civicavatar-studio/releases/tag/v1.1.1).
+graphics (`gfx1151`). Download `CivicAvatar-Studio-Setup-1.1.2.exe` from the
+[release page](https://github.com/scottconverse/civicavatar-studio/releases/tag/v1.1.2).
 Run the installer for your Windows account, then open **CivicAvatar Studio**
 from the Start menu.
 

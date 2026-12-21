@@ -2,6 +2,11 @@
 
 User-visible changes to CivicAvatar Studio.
 
+## 1.1.2 - 2026-12-21
+
+- The Studio code blends the reconstructed mouth mask inward before compositing,
+  softening the mouth seam while leaving model weights and settings alone.
+
 ## 1.1.1 - 2026-12-20
 
 - The Windows launcher opens Studio consistently, even while the app is running.

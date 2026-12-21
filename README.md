@@ -5,7 +5,7 @@ presenter video on your Windows PC. Add a portrait, a voice reference, and a
 script. CivicAvatar Studio produces an MP4 with cloned narration and lip-sync,
 with captions if you want them.
 
-[Download CivicAvatar Studio 1.1.1](https://github.com/scottconverse/civicavatar-studio/releases/tag/v1.1.1) ·
+[Download CivicAvatar Studio 1.1.2](https://github.com/scottconverse/civicavatar-studio/releases/tag/v1.1.2) ·
 [Visit the website](https://scottconverse.github.io/civicavatar-studio/) ·
 [Read the manual](docs/MANUAL.md)
 
@@ -23,6 +23,9 @@ OmniVoice is the default voice-cloning engine. Gufo handles transcription and
 provides fallback cloning. The photo pipeline renders motion from a portrait.
 Video Twin uses footage you provide. Both can write caption files alongside
 the MP4.
+
+During lip-sync, the Studio code blends the reconstructed mouth mask inward
+before compositing, leaving model weights and settings alone.
 
 The installer targets Windows 11 x64 on AMD Ryzen AI Max with Radeon 8060S-class
 graphics (`gfx1151`). Setup downloads and verifies the model and engine files,
