@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f3eee3">
-  <meta name="description" content="Turn a script and a short presenter clip into a video on your Windows PC. Watch a CivicAvatar Video Twin demo.">
+  <meta name="description" content="Turn a script and a short presenter clip into a video on your Windows PC.">
   <title>CivicAvatar Studio — Make a presenter video on your PC</title>
   <link rel="stylesheet" href="styles.css">
 </head>
@@ -14,7 +14,6 @@
     <div class="wrap header-inner">
       <a class="brand" href="#main"><span class="brand-mark" aria-hidden="true"><span></span></span>CivicAvatar Studio</a>
       <nav aria-label="Main navigation">
-        <a href="#demo">Demo</a>
         <a href="#workflow">How it works</a>
         <a href="#requirements">Requirements</a>
       </nav>
@@ -28,31 +27,9 @@
         <h1 id="title">Your presenter.<br><em>A new script.</em></h1>
         <div class="intro-copy">
           <p>Turn a short clip or a portrait into a talking-presenter video. Create the voice, sync the lips and export a finished MP4 on your Windows PC.</p>
-          <a class="button" href="#demo">Watch a Video Twin</a>
+          <a class="button" href="#workflow">See how it works</a>
         </div>
       </div>
-
-      <section class="screening" id="demo" aria-labelledby="demo-title">
-        <div class="screen">
-          <video id="demo-video" controls playsinline preload="metadata" width="960" height="540" poster="media/video-twin-poster.webp?v=library" aria-label="Video Twin result">
-            <source src="media/video-twin.mp4?v=library" type="video/mp4">
-            <track src="media/video-twin.en.vtt?v=library" kind="captions" srclang="en" label="English">
-            Your browser does not support embedded video. <a href="media/video-twin.mp4?v=library">Download the demo</a>.
-          </video>
-          <p id="video-error" class="video-error" role="status" hidden>The video could not play. <a id="video-download" href="media/video-twin.mp4?v=library">Open the MP4 directly</a>.</p>
-        </div>
-        <div class="screen-notes">
-          <h2 id="demo-title">Video Twin</h2>
-          <p>Switch between the source clip and the finished result. CivicAvatar adds the voice and matches the presenter’s lips to the new script.</p>
-          <div class="clip-switch" role="group" aria-label="Choose the clip">
-            <button type="button" data-clip="source" aria-controls="demo-video" aria-pressed="false">Source clip</button>
-            <button type="button" data-clip="result" aria-controls="demo-video" aria-pressed="true">Video Twin</button>
-          </div>
-          <p id="clip-description" class="clip-description" aria-live="polite">CivicAvatar output with OmniVoice and LatentSync.</p>
-          <blockquote>The library’s open late on Thursdays. Come by after dinner.</blockquote>
-          <p class="asset-note">HeyGen generated the fictional presenter and reference voice. CivicAvatar rendered the new script.</p>
-        </div>
-      </section>
     </section>
 
     <section class="wrap workflow" id="workflow" aria-labelledby="workflow-title">
@@ -117,6 +94,5 @@
     <a href="https://github.com/scottconverse/civicavatar-studio">Source code</a>
     <a href="https://github.com/scottconverse/civicavatar-studio/releases/tag/v1.1.1">Release notes</a>
   </footer>
-  <script src="studio.js?v=library" defer></script>
 </body>
 </html>
