@@ -34,12 +34,12 @@
 
       <section class="screening" id="demo" aria-labelledby="demo-title">
         <div class="screen">
-          <video id="demo-video" controls playsinline preload="metadata" width="960" height="540" poster="media/video-twin-poster.webp" aria-label="Video Twin result">
-            <source src="media/video-twin.mp4" type="video/mp4">
-            <track src="media/video-twin.en.vtt" kind="captions" srclang="en" label="English">
-            Your browser does not support embedded video. <a href="media/video-twin.mp4">Download the demo</a>.
+          <video id="demo-video" controls playsinline preload="metadata" width="960" height="540" poster="media/video-twin-poster.webp?v=library" aria-label="Video Twin result">
+            <source src="media/video-twin.mp4?v=library" type="video/mp4">
+            <track src="media/video-twin.en.vtt?v=library" kind="captions" srclang="en" label="English">
+            Your browser does not support embedded video. <a href="media/video-twin.mp4?v=library">Download the demo</a>.
           </video>
-          <p id="video-error" class="video-error" role="status" hidden>The video could not play. <a id="video-download" href="media/video-twin.mp4">Open the MP4 directly</a>.</p>
+          <p id="video-error" class="video-error" role="status" hidden>The video could not play. <a id="video-download" href="media/video-twin.mp4?v=library">Open the MP4 directly</a>.</p>
         </div>
         <div class="screen-notes">
           <h2 id="demo-title">Video Twin</h2>
@@ -49,8 +49,8 @@
             <button type="button" data-clip="result" aria-controls="demo-video" aria-pressed="true">Video Twin</button>
           </div>
           <p id="clip-description" class="clip-description" aria-live="polite">CivicAvatar output with OmniVoice and LatentSync.</p>
-          <blockquote>The library will stay open until eight on Thursdays. Evening hours start next week.</blockquote>
-          <p class="asset-note">Demo uses a synthetic presenter and a synthetic reference voice.</p>
+          <blockquote>The library’s open late on Thursdays. Come by after dinner.</blockquote>
+          <p class="asset-note">HeyGen generated the fictional presenter and reference voice. CivicAvatar rendered the new script.</p>
         </div>
       </section>
     </section>
@@ -117,6 +117,6 @@
     <a href="https://github.com/scottconverse/civicavatar-studio">Source code</a>
     <a href="https://github.com/scottconverse/civicavatar-studio/releases/tag/v1.1.1">Release notes</a>
   </footer>
-  <script src="studio.js" defer></script>
+  <script src="studio.js?v=library" defer></script>
 </body>
 </html>

@@ -8,12 +8,12 @@ const error = document.querySelector("#video-error");
 const caption = player.querySelector("track");
 const clips = {
   source: {
-    url: "media/source-clip.mp4",
+    url: "media/source-clip.mp4?v=library",
     label: "Silent source clip",
     description: "Silent source clip before the new script was added.",
   },
   result: {
-    url: "media/video-twin.mp4",
+    url: "media/video-twin.mp4?v=library",
     label: "Video Twin result",
     description: "CivicAvatar output with OmniVoice and LatentSync.",
   },
