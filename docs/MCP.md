@@ -3,7 +3,8 @@
 `civic-avatar.exe mcp` runs a Model Context Protocol server over **stdio**.
 Claude Code, Codex and other MCP clients can then make presenter videos on
 this computer by calling tools. The server does not start the app: it calls
-the **running** app's local API (see `docs/API.md`).
+the **running** app's local API (see the [HTTP API](API.md)). Queued jobs use the app's saved Voice choice.
+Automatic tries OmniVoice first and falls back to Gufo.
 
 - Transport: stdio, newline-delimited JSON-RPC 2.0.
 - stdout carries only protocol messages; logs go to stderr.

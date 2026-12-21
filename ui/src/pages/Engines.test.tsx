@@ -33,6 +33,14 @@ describe("Engines page", () => {
           summary: "Wrote a short sentence about the town hall.",
           output_url: "/api/engine-tests/writer.txt",
         }),
+      "POST /api/engines/voice.omnivoice/test": () =>
+        json({
+          ok: true,
+          engine: "voice.omnivoice",
+          seconds: 1.2,
+          summary: "Made 2.9 s of speech.",
+          output_url: "/api/engine-tests/voice.omnivoice.wav",
+        }),
       "POST /api/engines/voice.gufo/test": () =>
         json({ ok: false, error: "The voice model is not loaded." }),
       "POST /api/engines/ears.gufo/test": () =>
@@ -104,6 +112,23 @@ describe("Engines page", () => {
     expect(within(row).getByRole("link", { name: "Open the test text" })).toHaveAttribute(
       "href",
       "/api/engine-tests/writer.txt",
+    );
+  });
+
+  it("places OmniVoice before Gufo and plays the test from the chosen engine", async () => {
+    const user = userEvent.setup();
+    render(<EnginesPage />);
+    const voice = await screen.findByRole("article", { name: "Voice engines" });
+    const picker = within(voice).getByRole("combobox", { name: "Engine" });
+    expect(picker).toHaveValue("auto");
+    const options = within(picker).getAllByRole("option") as HTMLOptionElement[];
+    expect(options.map((option) => option.value)).toEqual(["auto", "voice.omnivoice", "voice.gufo"]);
+
+    const row = engineRow("OmniVoice");
+    await user.click(within(row).getByRole("button", { name: "Test" }));
+    expect(await within(row).findByRole("link", { name: "Open the sound file" })).toHaveAttribute(
+      "href",
+      "/api/engine-tests/voice.omnivoice.wav",
     );
   });
 

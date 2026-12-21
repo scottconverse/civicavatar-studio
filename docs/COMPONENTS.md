@@ -1,179 +1,50 @@
-# Components and licences
+# CivicAvatar Studio component inventory
 
-Every part the app loads or starts at run time, found by following the code (not the folder
-names). Sizes are the files on the development PC, in decimal GB. Paths in this file use
-placeholders: `<models folder>`, `<tools folder>`, `<data folder>`.
+The source of truth for Setup is [the download manifest](../setup/manifest.json).
+It lists every required or optional download, destination, SHA-256, size and
+upstream licence. The [Setup reference](SETUP.md) describes installation and
+verification.
 
-Checked on 2026-12-10 for version 1.0.0. The download-ready list with every URL, size and SHA-256 is `setup/manifest.json`.
+## Speech
 
-## How this list was checked
+| Component | Use | Distribution |
+| --- | --- | --- |
+| OmniVoice native server and DLLs | First provider for Automatic voice cloning | Extracted from the Windows x64 package for [VoiceStudio v0.6.1](https://github.com/debpalash/VoiceStudio/releases/tag/v0.6.1) |
+| OmniVoice Q8_0 base and tokenizer | Speech generation and audio codec | Downloaded from a [pinned OmniVoice-GGUF revision](https://huggingface.co/Serveurperso/OmniVoice-GGUF/tree/361609388ae572a820d085185bbbe2a2aac4b30e), CC-BY-NC-4.0 as recorded in the manifest |
+| 7-Zip 26.06 | Reads the VoiceStudio package during Setup | Portable console tool and DLL extracted from the [official 7-Zip package](https://github.com/ip7z/7zip/releases/tag/26.06), licence included with the tool |
+| Gufo 0.40.0 | Fallback voice cloning and local transcription | [Gufo Windows build](https://github.com/gufo-org/gufo/releases/tag/v0.40.0), MIT |
+| Qwen3-TTS and Qwen3-ASR | Gufo speech and recognition models | Separate downloads from [Qwen](https://huggingface.co/Qwen), Apache-2.0 |
 
-- Rust: every `Command::new` and every configured executable/Python path in `rust-app/src/`.
-- Python: every entry script under `app/` and its model loads (`from_pretrained`, `torch.load`,
-  `load_state_dict`, checkpoint paths).
-- Upstream trees: `git remote -v`, `git rev-parse HEAD`, `git status --porcelain` in the two
-  upstream checkouts and in the RVM checkout.
-- Environments: `pyvenv.cfg`; `<env python> -c "import torch; print(torch.__file__)"`; module
-  `__file__` for the key packages; `pip list --format=freeze`.
-- Weights: file size and SHA-256 on disk; Hugging Face download metadata for revision; model card
-  for licence.
+Setup installs the speech extractor, runtime and models with about 1.12 GB of
+additional downloads. The two OmniVoice weight files account for about
+945 MB. Gufo and its models are retained so the fallback and transcription
+paths can run locally.
 
-## Programs
+## Photo motion, lip-sync and finishing
 
-| Part | Used for | Version / commit | Size | Licence | Source | Download at setup |
-|---|---|---|---|---|---|---|
-| `civic-avatar.exe` (ours) | Rust server and CLI; starts every other part | 1.0.0 (Cargo) | 8.9 MB | project licence, not chosen yet | this repo | no, ships with app |
-| UI build (ours) | React screens served at `/app` | this repo | TODO (not built in this checkout) | project licence | this repo | no, ships with app |
-| Gufo | Voice (Qwen3-TTS) and ears (Qwen3-ASR) servers, `gufo serve tts` / `gufo serve asr` (`rust-app/src/tts.rs:127`, `rust-app/src/adapters/ears.rs:48`) | 0.40.0, commit `37f2000f4a46aea9a63e481c1fa26c7b014d4f21` | 1.5 GB installed (exe 177 MB + ROCm DLLs) | MIT | [gufo-org/gufo v0.40.0 Windows asset](https://github.com/gufo-org/gufo/releases/download/v0.40.0/gufo-v0.40.0-windows-x86_64.zip), SHA-256 in the release's `.sha256` file | yes |
-| FFmpeg / ffprobe | Muxing, stills, audio, masks, probes (`rust-app/src/avatar.rs:16,52,398,561,602,646`, `rust-app/src/tts.rs:87`, `rust-app/src/worker.rs:843`, `rust-app/src/main.rs:628,683,731`, and the Python helpers listed below) | 9.1 full build (sealed copy); the development PC's PATH copy was `N-129046-g3a78197c4c-20261118` (Scoop folder 9.0.1) | 675 MB installed | GPL-3.0-or-later (build enables `--enable-gpl --enable-version3`) | GyanD/codexffmpeg release 9.1, asset `ffmpeg-9.1-full_build.zip`, SHA-256 in `setup/pins.json` | yes |
-| Ollama | Local Writer (`writer.ollama-local`), `rust-app/src/adapters/writer.rs:53,84` | 0.40.21 | per-user program | MIT | ollama.com/download/windows | yes, separate user install (not bundled) |
-| Edge (browser window) | Desktop window opened by the launcher | OS browser | n/a | OS/browser licence | OS | no |
+| Component | Use | Source and terms |
+| --- | --- | --- |
+| SoulX-FlashHead ROCm fork and weights | Motion from a photo | [Source](https://github.com/atfa/SoulX-FlashHead-ROCm) and [weights](https://huggingface.co/Soul-AILab/SoulX-FlashHead-1_3B). DiT and Wan VAE weights use Apache-2.0. The Lite path's LTX VAE uses OpenRAIL-M. |
+| wav2vec2-base-960h | Audio features for FlashHead | [Model source](https://huggingface.co/facebook/wav2vec2-base-960h), Apache-2.0 |
+| LatentSync 1.5 | Lip-sync for hybrid photos and Video Twin | [Source](https://github.com/bytedance/LatentSync) is Apache-2.0 and [weights](https://huggingface.co/ByteDance/LatentSync-1.5) are OpenRAIL++. Supporting Whisper and VAE files are pinned separately. |
+| InsightFace buffalo_l | Face detection and landmarks in LatentSync | [InsightFace model zoo](https://github.com/deepinsight/insightface/tree/master/model_zoo), publisher lists non-commercial research terms for the weights |
+| YuNet | Finds a face when framing a portrait | [OpenCV Zoo](https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet), MIT |
+| Qwen3 ForcedAligner | Timestamps for captions | [Model source](https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B), Apache-2.0 |
+| FFmpeg and ffprobe | Probe inputs, master audio, and write video | [Pinned Windows build](https://github.com/GyanD/codexffmpeg), GPL-3.0-or-later |
+| RobustVideoMatting | Optional photo-avatar background replacement | [Source and weights](https://github.com/PeterL1n/RobustVideoMatting), separate GPL-3.0 add-on |
 
-OS-provided helpers the code calls and does not ship: `where.exe`, `cmd`, `taskkill` / `kill`,
-`explorer.exe` (`rust-app/src/cli_writers.rs:119-372`, `rust-app/src/main.rs:1269`).
+The app launches FFmpeg and the RVM add-on as separate programs. The bundled
+studio backgrounds and the LatentSync mouth mask are app assets.
 
-The legacy Python server (`app/server.py`, `app/worker.py`, `app/backends/`) is not started by
-the current launcher, which starts `civic-avatar.exe --headless`. It uses the same Gufo,
-FlashHead, wav2vec2 and model files listed here (`app/backends/avatar.py:10,69-101`,
-`app/backends/tts.py:11,68-79`), so it adds no new part to the inventory.
+## Support tools
 
-## Python environments
+- The three sealed [Python environments](../setup/locks/) use CPython 3.13.5
+  from NuGet. FlashHead and LatentSync use ROCm Torch, and the forced aligner
+  uses CPU Torch. The lock files pin package versions and hashes.
+- Optional drafting and translation use a selected Writer. The local
+  Ollama install and Inkling 2 Mini model are separate from the app download.
+- The browser UI is bundled with the Windows installer. The program serves the
+  UI on its local HTTP listener.
 
-The three engine environments are sealed and can be rebuilt on a clean PC. `setup/build_envs.ps1` creates the base interpreter
-and each environment from `setup/locks/<engine>-amd.txt`: exact versions and a
-SHA-256 for every package, installed with the environment's own Python and
-`--no-deps --require-hashes`. All three write `include-system-site-packages = false`,
-and `PYTHONNOUSERSITE=1` is set while installing, so no package can come from the
-system Python or the per-user site. `setup/pins.json` records the download URLs.
-
-Base interpreter: CPython 3.13.5 from the NuGet `python` package (full CPython with
-venv and pip; the embeddable zip cannot make a venv). The ROCm torch wheels are
-cp313, which is why all three engines share this base.
-
-| Environment | Python | Lock | Packages | Size | Used by |
-|---|---|---|---|---|---|
-| FlashHead | 3.13.5 | `setup/locks/flashhead-amd.txt` | 74 | 4.9 GB | `rust-app/src/avatar.rs:166` runs `warm_flashhead_worker.py` |
-| LatentSync | 3.13.5 | `setup/locks/latentsync-amd.txt` | 114 | 5.1 GB | `rust-app/src/worker.rs:539` runs `warm_latentsync_worker.py` |
-| Aligner | 3.13.5 | `setup/locks/aligner-amd.txt` | 65 | 1.3 GB | `rust-app/src/config.rs` runs `twin_core.py align` |
-
-What each lock carries (all hash-pinned):
-
-- FlashHead: torch 2.13.0+rocm10.0.0, torchvision 0.28.0+rocm10.0.0,
-  torchaudio 2.11.0.2+rocm10.0.0, the ROCm gfx1151 device wheels and ROCm SDK,
-  numpy 2.5.3, scipy 1.18.1, onnxruntime 1.32.0, diffusers 0.36.0,
-  transformers 4.57.3, librosa 1.0.1, opencv-python-headless, soundfile,
-  accelerate, safetensors, imageio, loguru, pyyaml, pillow, pyloudnorm.
-- LatentSync: the same ROCm torch stack, numpy 2.5.3, scipy 1.18.1,
-  diffusers 0.32.2, transformers 4.48.0, accelerate 0.26.1, omegaconf 2.3.0,
-  lpips, kornia, DeepCache 0.1.1, librosa 0.10.1, ffmpeg-python,
-  imageio-ffmpeg, onnxruntime 1.21.0, insightface 0.7.3 (vendored cp313 wheel
-  as a CivicAvatar release asset (no public wheel), built from the sdist because PyPI has no Windows cp313
-  wheel), decord, scenedetect, albumentations, opencv, scikit-image,
-  matplotlib, python_speech_features.
-- Aligner: CPU torch 2.15.0+cpu from `https://download.pytorch.org/whl/cpu`,
-  transformers 5.28.0.dev0 built from the pinned GitHub archive
-  `huggingface/transformers@a1cb35ed6e4f49ff107f37a796857be3d49a94cc`
-  (the forced-aligner processor API is not in any released version),
-  accelerate 1.16.0, librosa 1.0.1, soundfile 0.14.0, numpy 2.2.6, scipy 1.18.1.
-
-ROCm wheel source: `https://stable.repo.amd.com/rocm/pytorch/whl-next/` for torch,
-torchvision, torchaudio and the device wheels; `https://stable.repo.amd.com/rocm/core/whl-next/`
-for the `rocm`, `rocm-bootstrap` and `rocm-sdk-*` packages.
-
-## Upstream code
-
-| Part | Used for | Version / commit | Licence | Source | Download at setup |
-|---|---|---|---|---|---|
-| SoulX-FlashHead-ROCm | FlashHead inference code imported by the warm worker | fork `atfa/SoulX-FlashHead-ROCm` commit `32b98ccf4f27e4d2e6baed6235b29ef5960f1579` (upstream baseline `9bc03de`) | Apache-2.0 | https://github.com/atfa/SoulX-FlashHead-ROCm.git | yes |
-| LatentSync source | lip-sync pipeline module and configs | `bytedance/LatentSync` commit `a229c3948406bc2cf6eaf4873e662e70c6a04746` | Apache-2.0 (code) | https://github.com/bytedance/LatentSync.git | yes |
-| RVM (RobustVideoMatting) | person cut-out for composite backgrounds; separate GPL-3.0 add-on (`addons/rvm-cutout`), started as a separate program by `addons/rvm-cutout/rvm_cutout.py` | commit `53d74c6826735f01f4406b5ca9075eee27bec094` | GPL-3.0 | https://github.com/PeterL1n/RobustVideoMatting.git | yes (add-on) |
-| Aligner scripts | local helpers `align.py`, `align_one.py`, `make_outputs.py`; **not used by the app** (the app calls `twin_core.py align`) | no git repository | TODO | local only | no |
-
-Local changes in the upstream trees:
-
-- SoulX-FlashHead-ROCm: `git status` clean. No local edits.
-- LatentSync: `git status` shows three **untracked** files from experiments:
-  `configs/unet/stage2_mask3.yaml`, `configs/unet/stage2_mask5.yaml`,
-  `latentsync/utils/mask5_civicavatar.png`. No tracked file is modified. The app uses
-  `configs/unet/stage2.yaml` and its own mask `app/assets/latentsync_mask.png`, so these three
-  files are not needed at run time; they must be moved into this repo or dropped before setup.
-- RVM: only `model/__pycache__/` is untracked. No code changes.
-
-## Model weights
-
-`Download at setup` is about a clean install on another PC.
-
-| Part | Used for | Revision | Size | SHA-256 | Licence | Source | Download at setup |
-|---|---|---|---|---|---|---|---|
-| SoulX-FlashHead-1.3B `Model_Pro` | default photo avatar (`model_type` defaults to pro, `rust-app/src/main.rs:939`) | `74d81686a7bd750b276ec1ade295bc4077c5868a` | 6.03 GB | `e47e61b9…af250` | Apache-2.0 | https://huggingface.co/Soul-AILab/SoulX-FlashHead-1_3B | yes |
-| SoulX-FlashHead-1.3B `VAE_Wan` | VAE for the Pro path | same | 0.51 GB | `38071ab5…fd981` | Apache-2.0 | same | yes |
-| SoulX-FlashHead-1.3B `Model_Lite` | optional lite photo avatar | same | 6.11 GB | `aaf1cde6…f6e` | Apache-2.0 | same | yes (optional) |
-| SoulX-FlashHead-1.3B `VAE_LTX` | VAE for the Lite path | same | 1.68 GB | `265ca87c…2010` | OpenRAIL-M | same | yes (optional) |
-| wav2vec2-base-960h | audio encoder for FlashHead | `22aad52d435eb6dbaf354bdad9b0da84ce7d6156` | 0.38 GB | `8aa76ab2…d74a` | Apache-2.0 | https://huggingface.co/facebook/wav2vec2-base-960h | yes |
-| LatentSync 1.5 UNet | lip sync (Video Twin and hybrid photo) | `32a20d29aead0498e3e885e90dbbe8027da1b61b` | 5.07 GB | `6440b49a…e23f51` | OpenRAIL++ | https://huggingface.co/ByteDance/LatentSync-1.5 | yes |
-| Whisper `tiny.pt` | audio features for LatentSync | same | 0.076 GB | `65147644…ce22b9` | MIT | https://huggingface.co/ByteDance/LatentSync-1.5 | yes |
-| sd-vae-ft-mse | VAE for LatentSync | `31f26fdeee1355a5c34592e401dd41e45d25a493` | 0.335 GB | `a1d99348…df5815` | MIT | https://huggingface.co/stabilityai/sd-vae-ft-mse | yes |
-| InsightFace `buffalo_l` | face detector and 106 landmarks for LatentSync | not pinned by the code | 0.341 GB | per-file, see manifest | **non-commercial research only** | https://github.com/deepinsight/insightface/tree/master/model_zoo | blocked (licence) |
-| LatentSync auxiliary `s3fd`, `sfd_face`, `syncnet_v2` | scoring and training helpers, not loaded by the app's inference path | same as UNet | 0.234 GB | see manifest | see manifest | https://huggingface.co/ByteDance/LatentSync-1.5 | no (not used at run time) |
-| RVM `rvm_resnet50.pth` | matting, preferred when present; separate GPL-3.0 add-on (`addons/rvm-cutout`) | release v1.0.0 | 0.108 GB | `c191a807…12ce` | GPL-3.0 | https://github.com/PeterL1n/RobustVideoMatting/releases/download/v1.0.0/rvm_resnet50.pth | yes (add-on) |
-| RVM `rvm_mobilenetv3.pth` | matting fallback; separate GPL-3.0 add-on (`addons/rvm-cutout`) | release v1.0.0 | 0.015 GB | `3c7c1d92…4f8` | GPL-3.0 | .../rvm_mobilenetv3.pth | yes (add-on) |
-| YuNet face detector | framing the portrait (`app/frame_portrait.py:18`) | file `face_detection_yunet_2023mar.onnx` | 0.23 MB | `8f2383e4…52fa4` | MIT | https://github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet | yes |
-| Qwen3-ForcedAligner-0.6B-hf | word timestamps for captions (`app/twin_core.py:35,300`) | `c07281df297b9905d24a508279258cccf987a064` | 1.84 GB | `00568245…47fb86` | Apache-2.0 | https://huggingface.co/Qwen/Qwen3-ForcedAligner-0.6B | yes |
-| Qwen3-TTS-12Hz-1.7B-Base | voice clone and speech (`gufo serve tts`, model `qwen3-tts`) | `fd4b254389122332181a7c3db7f27e918eec64e3` | 4.54 GB | per-file, see manifest | Apache-2.0 | https://huggingface.co/Qwen/Qwen3-TTS-12Hz-1.7B-Base | yes (Gufo model download) |
-| Qwen3-ASR-1.7B | ears (`gufo serve asr`, model `qwen3-asr`) | `7278e1e70fe206f11671096ffdd38061171dd6e5` | 4.70 GB | per-file, see manifest | Apache-2.0 | https://huggingface.co/Qwen/Qwen3-ASR-1.7B | yes (Gufo model download) |
-| Inkling 2 Mini (`inkling-2-mini:latest`) | local Writer model, 26.1B, IQ4_NL | Ollama digest `7a228e6f7e559f9de447e4b5b7d0127b64b5747e18034d64e46e5908027cb8ba` | 19.0 GB | per-layer, see manifest | Apache-2.0 | https://ollama.com/library/inkling-2-mini | yes (separate Ollama pull) |
-
-Hashes shown short here are shortened with `…`; the full values and download sizes are in
-`setup/manifest.json`.
-
-## Our assets
-
-| Asset | Used for | Size | Notes |
-|---|---|---|---|
-| 4 studio backgrounds (`Studio_Civic_Hall`, `Studio_Modern_Newsroom`, `Studio_Tech_Acoustic`, `Studio_Warm_Bookshelf`, `.jpg`) | photo-avatar backgrounds (the separate RVM cutout add-on), `rust-app/src/avatar.rs` | 0.63–0.73 MB each | AI image tool output (recorded in the project handoff notes); no licence file; rights check still open |
-| `app/assets/latentsync_mask.png` | LatentSync mask that keeps the neck from being repainted (`app/warm_latentsync_worker.py:44-47`) | 1,742 bytes | ours |
-| `rust-app/assets/test/test_sentence_16k.wav` | voice/ears/face test sentence, embedded with `include_bytes!` (`rust-app/src/adapters/mod.rs:28`) | 92,846 bytes | ours; test voice only |
-
-## Licences (facts, not legal advice)
-
-- RVM code and weights are GPL-3.0. RVM is a separate GPL-3.0 add-on (`addons/rvm-cutout`, its
-  own `LICENSE` and `README.md`). CivicAvatar (Apache-2.0) only starts `rvm_cutout.py` as a
-  separate program and passes it file paths; no CivicAvatar code imports RVM code.
-- The FFmpeg build in use is GPL-3.0-or-later (it enables GPL and version 3). The app calls
-  `ffmpeg`/`ffprobe` as separate executables; Gufo also invokes them as separate executables.
-- InsightFace `buffalo_l` is stated by its publisher as "available for non-commercial research
-  purposes only". LatentSync creates an InsightFace `FaceAnalysis` detector on the GPU
-  (`latentsync/utils/face_detector.py:10-15`), so the Video Twin and hybrid photo paths use it.
-- LatentSync 1.5 weights are OpenRAIL++ (use restrictions apply; commercial use is permitted
-  under those terms). The LatentSync source code is Apache-2.0.
-- The SoulX model card licence field is "other": DiT weights and VAE_Wan are Apache-2.0;
-  VAE_LTX is OpenRAIL-M. The Pro path is Apache-2.0 end to end; the Lite path carries
-  OpenRAIL-M for the LTX VAE.
-- Gufo is MIT. The Qwen3-TTS, Qwen3-ASR, wav2vec2, ForcedAligner and Inkling 2 Mini models are
-  Apache-2.0. YuNet and sd-vae-ft-mse are MIT. Whisper is MIT.
-- CivicAvatar Studio itself is Apache-2.0 (`LICENSE` at the repository root; third parts in `NOTICE`).
-
-## Known limits in 1.0.0
-
-1. **InsightFace `buffalo_l` (face detector inside LatentSync).** Its publisher states it is for
-   non-commercial research use. CivicAvatar Studio is free, open-source, local software and keeps it.
-   It is a separate download (pinned by SHA-256 in `setup/manifest.json`), not part of the
-   Apache-2.0 program. If you plan commercial use, check its terms first. A YuNet (MIT) swap was
-   measured and was not better.
-2. **GPL-3.0 parts.** FFmpeg is GPL-3.0-or-later and runs as a separate program. The RVM cutout
-   (code and weights) is a separate GPL-3.0 add-on (`addons/rvm-cutout`) started as a separate
-   program. Neither is part of the Apache-2.0 program.
-3. **Hardware.** 1.0.0 supports Windows 11 on AMD Ryzen AI Max (Radeon 8060S class, `gfx1151`)
-   only. The pinned torch wheels are ROCm builds, and Gufo (voice and ears) is an AMD build.
-4. **Writer.** Ollama and its 19 GB model are a separate install; the app calls
-   `http://127.0.0.1:11434`.
-5. **Studio backgrounds.** The four studio images were generated with an AI image tool for this
-   project and ship with it.
-
-## Totals
-
-The weight files the default AMD path needs (Pro + wav2vec2 + LatentSync + Whisper + sd-vae +
-buffalo_l + aligner + Gufo TTS/ASR + RVM + YuNet) are about **23.9 GB**. Adding the optional
-Lite pair adds 7.78 GB. The Gufo program is 1.5 GB and the FFmpeg build is 1.2 GB installed.
-Ollama and its model add 19.0 GB as a separate install, and the Python wheels add about 5.5 GB.
-
+CivicAvatar Studio itself is [Apache-2.0](../LICENSE). The
+[third-party notice](../NOTICE) records the upstream sources.

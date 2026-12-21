@@ -22,6 +22,7 @@ const newerRelease = {
 
 describe("App", () => {
   beforeEach(() => {
+    window.history.replaceState(null, "", window.location.pathname);
     localStorage.clear();
     document.documentElement.style.fontSize = "";
     mockFetch({
@@ -47,6 +48,19 @@ describe("App", () => {
     expect(
       await screen.findByRole("checkbox", { name: "Check for new versions" }),
     ).toBeInTheDocument();
+  });
+
+  it("honors an explicit Engines link even when Setup has pending items", async () => {
+    window.history.replaceState(null, "", "#engines");
+    mockFetch({
+      "GET /api/engines": () => json(enginesFixture),
+      "GET /api/settings": () => json({ update_check: false }),
+      "GET /api/setup/plan": () => json(setupPlanFixture),
+    });
+    render(<App />);
+    expect(await screen.findByRole("heading", { name: "Engines" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Engines" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("link", { name: "Back to Studio" })).toHaveAttribute("href", "/");
   });
 
   it("shows the version the server reports in /api/health", async () => {

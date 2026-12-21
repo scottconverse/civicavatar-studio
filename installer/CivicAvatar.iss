@@ -22,6 +22,8 @@ AppId={{B6E1C0A2-7F3D-4A9B-8C2E-5D4F6A7B8C90}
 AppName=CivicAvatar Studio
 AppVersion={#AppVersion}
 AppVerName=CivicAvatar Studio {#AppVersion}
+VersionInfoVersion={#AppVersion}
+VersionInfoProductName=CivicAvatar Studio
 AppPublisher=CivicAvatar Studio
 DefaultDirName={localappdata}\Programs\CivicAvatar Studio
 DefaultGroupName=CivicAvatar Studio
@@ -36,7 +38,11 @@ SolidCompression=yes
 WizardStyle=modern
 UninstallDisplayName=CivicAvatar Studio
 UninstallDisplayIcon={app}\civic-avatar.exe
-; The program is unsigned here; the release build is signed after this step.
+; The signed release embeds the separately signed Inno uninstaller.
+#ifdef SignedRelease
+SignedUninstaller=yes
+SignedUninstallerDir={#SignedRelease}
+#endif
 SetupLogging=yes
 
 [Tasks]
@@ -62,7 +68,7 @@ Type: filesandordirs; Name: "{app}"
 [Code]
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 begin
-  if CurUninstallStep = usPostUninstall then
+  if (CurUninstallStep = usPostUninstall) and (not UninstallSilent) then
     MsgBox('CivicAvatar Studio has been removed.' + #13#10 + #13#10 +
       'Your presenters, clips and downloads in %LOCALAPPDATA%\CivicAvatar were kept. ' +
       'Delete that folder yourself if you want them gone.',

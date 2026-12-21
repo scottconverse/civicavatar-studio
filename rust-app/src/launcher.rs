@@ -5,7 +5,7 @@
 //! - asks `/api/health` on the configured port;
 //! - when nothing answers, starts `civic-avatar.exe` next to it with
 //!   CREATE_NO_WINDOW (the app opens its own window — do not open a second);
-//! - when the app already answers, opens `http://127.0.0.1:<port>/app/` in the
+//! - when the app already answers, opens `http://127.0.0.1:<port>/` in the
 //!   default browser instead of starting a second copy.
 
 #![cfg_attr(not(test), windows_subsystem = "windows")]
@@ -103,7 +103,7 @@ fn main() {
     let port = config::AppConfig::from_env().port;
     match decide(health_ok(port)) {
         LaunchAction::OpenBrowser => {
-            open_browser(&format!("http://127.0.0.1:{port}/app/"));
+            open_browser(&format!("http://127.0.0.1:{port}/"));
         }
         LaunchAction::StartApp => match app_exe() {
             Some(exe) => start_app(&exe),

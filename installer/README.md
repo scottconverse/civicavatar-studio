@@ -1,54 +1,53 @@
-# Installer and release build
+# Build the Windows release
 
-`build-release.ps1` builds everything a release needs. Run it from any folder:
+Use PowerShell 7, Rust, pnpm and Inno Setup 6 or later. Start from a clean
+commit. The version comes from `rust-app/Cargo.toml`. An explicit
+`-Version` must match it.
 
 ```powershell
-pwsh -File installer/build-release.ps1                # version from rust-app/Cargo.toml
-pwsh -File installer/build-release.ps1 -Version 1.0.0
+pwsh -NoProfile -File installer/build-release.ps1 -StageOnly `
+  -InsightfaceWheel '<path-to-pinned-InsightFace-wheel>' `
+  -LatentSyncSrc '<path-to-LatentSync-checkout-with-pinned-release-assets>'
 ```
 
-Options: `-OutDir` (default `dist\release-<version>` in this repo; `dist\` is git-ignored),
-`-InsightfaceWheel` and `-LatentSyncSrc` (the local copies of the
-`civicavatar-release` host files the manifest names).
+The default output is `dist/release-<version>`. Choose a new `-OutDir` to
+keep a previous candidate. The build stages the two CivicAvatar executables,
+browser UI, Python helpers and Video Twin mask, documentation, default
+backgrounds and Setup scripts. It generates the RVM add-on and release
+manifest, and verifies the required host files against the pinned sizes and
+SHA-256 hashes.
 
-## What it makes
+## Sign and package
 
-- `<OutDir>\stage\`: `civic-avatar.exe`, `civic-avatar-launcher.exe`, `ui\`
-  (Vite build), `app\` (the
-  run-time Python helpers only), `setup\` (`manifest.release.json`, `pins.json`,
-  `build_envs.ps1`, `locks\`), `backgrounds-default\` (the 4 studio backgrounds),
-  `LICENSE`, `NOTICE`, `README.txt`.
-  Not staged: addons, models, environments, FFmpeg, Gufo, presenter data.
-- `<OutDir>\release\`:
-  - `CivicAvatar-Studio-Setup-<ver>.exe` - **unsigned**; sign it, then make
-    `SHA256SUMS.txt` (the script does not make the sums).
-  - `rvm-cutout-addon-<ver>.zip` - the GPL-3.0 add-on program, `LICENSE` and
-    `README.md` (no tests, no upstream code, no weights).
-  - the host files from `setup/manifest.json`: the InsightFace wheel and the
-    three LatentSync extra files, each checked against the manifest SHA-256
-    (the script stops on a mismatch).
-  - `manifest.release.json` - the hand manifest with this build's add-on
-    SHA-256 and size.
+1. Sign both executables in `stage/` using the project’s Windows signing
+   workflow. Place the verified signed copies in `stage/`.
+2. Create a separate directory for the signing cache, outside `stage/` and
+   `release/`. Run Inno Setup with these definitions, using absolute paths
+   for the three folders.
 
-## Installer
+   ```powershell
+   iscc '/DAppVersion=1.1.1' '/DStageDir=<stage>' '/DOutDir=<release>' `
+     '/DSignedRelease=<uninstaller-cache-directory>' installer/CivicAvatar.iss
+   ```
 
-`CivicAvatar.iss` (Inno Setup 6 or later) makes a per-user install with no
-admin prompt:
+3. On the first compile, Inno Setup writes a versioned uninstaller to its
+   signing cache and requests a signature. Sign that file, place the signed
+   copy at the same cache path, then run the same Inno command again. The
+   final Setup executable embeds that signed uninstaller.
+4. Sign `release/CivicAvatar-Studio-Setup-1.1.1.exe`. Verify the installer
+   and its installed executable signatures, then generate `SHA256SUMS.txt`
+   from the final release files. The staging script does not write release
+   checksums.
 
-- Folder: `%LOCALAPPDATA%\Programs\CivicAvatar Studio`, fixed `AppId`.
-- Start menu shortcut "CivicAvatar Studio" runs `civic-avatar-launcher.exe`.
-  It is a GUI-subsystem Rust binary (no console, no VBScript) that starts
-  `civic-avatar.exe` with CREATE_NO_WINDOW unless the app already answers
-  `/api/health`, in which case it opens `http://127.0.0.1:<port>/app/` instead
-  of starting a second copy. Desktop shortcut is optional (unchecked).
-- Licence page shows `LICENSE`.
-- Uninstall removes the program folder only. `%LOCALAPPDATA%\CivicAvatar`
-  (presenters, clips, downloads) is kept, and the uninstaller says so.
+## Installed behavior
 
-The build needs `cargo`, `pnpm`, and `iscc` on PATH.
+CivicAvatar installs per user in `%LOCALAPPDATA%\Programs\CivicAvatar Studio`
+by default. The launcher opens the existing local server if one is running.
+The optional desktop shortcut is off by default. Silent install skips
+launching the app. Uninstall removes the program folder and leaves the data
+folder, presenters and generated clips available for a later reinstall.
 
-## Known issue in 1.0.0
-
-`unins000.exe /VERYSILENT /SUPPRESSMSGBOXES` removes the app but still shows
-the "has been removed" message box and waits for OK. Fixed in 1.0.1. See the
-[technical guide](../docs/TECHNICAL-GUIDE.md#known-issues-in-100).
+Setup downloads the engines and model weights after installation. OmniVoice
+is the default voice clone. Gufo remains installed for fallback and
+transcription. The installed manuals begin at `docs/MANUAL.md`. For test and
+configuration details, see the [technical manual](../docs/TECHNICAL-GUIDE.md).

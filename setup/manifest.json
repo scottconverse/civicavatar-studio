@@ -1,7 +1,7 @@
 {
   "schema": 1,
-  "generated": "2026-12-10",
-  "notes": "Final setup manifest (Phase 6 wave 4). Every url is a checked public URL, a pinned GitHub archive at a commit, or a {release_base} template. Every sha256 is the SHA-256 of the downloaded file measured on the build PC on 2026-12-10 unless the notes say the value came from the publisher. dest is relative to the root named by 'root' (models, tools or envs; envs = the sealed environments folder). 2026-12-10 full-setup pass: added the tokenizer/config/index files the engines read for the aligner, Gufo Qwen3-TTS and Gufo Qwen3-ASR, and moved the aligner model to tools/aligner/models where twin_core.py reads it.",
+  "generated": "2026-12-20",
+  "notes": "CivicAvatar Studio 1.1.1 Setup manifest. Download SHA-256 values pin the bytes from public sources or the versioned CivicAvatar release. Each destination is relative to its configured models, tools or envs root. OmniVoice installs from the pinned VoiceStudio package and two Q8_0 files, alongside Gufo synthesis and transcription.",
   "release_base": "https://github.com/scottconverse/civicavatar-studio/releases/download/v{version}",
   "version_source": "Cargo",
   "roots": {
@@ -10,6 +10,156 @@
     "envs": "settings envs_dir (default <data_root>/envs)"
   },
   "items": [
+    {
+      "id": "omnivoice-extractor",
+      "kind": "7zip-sfx",
+      "url": "https://github.com/ip7z/7zip/releases/download/26.06/7z2606-x64.exe",
+      "size_bytes": 1659704,
+      "sha256": "9b697f65ecc2d9b0152f5ee96d72dde522a7827690349d9307935dacf40f42ec",
+      "root": "tools",
+      "dest": "omnivoice-extractor",
+      "licence": "LGPL-2.1-or-later and unRAR restriction",
+      "hardware": "any",
+      "group": "core",
+      "required": true,
+      "notes": "Official 7-Zip 26.06 package. Extracts only the console tool, its DLL and licence. The installer is read as an archive.",
+      "files": [
+        {
+          "path": "7z.exe",
+          "size_bytes": 574464
+        },
+        {
+          "path": "7z.dll",
+          "size_bytes": 1897984
+        },
+        {
+          "path": "License.txt",
+          "size_bytes": 6031
+        }
+      ],
+      "installed_bytes": 4130000
+    },
+    {
+      "id": "omnivoice-runtime",
+      "kind": "voicestudio-runtime",
+      "url": "https://github.com/debpalash/VoiceStudio/releases/download/v0.6.1/VoiceStudio-0.6.1-win-x64.exe",
+      "size_bytes": 174583702,
+      "sha256": "2c56871905b4a163a348ed244fc6dd0c3ba5fb8bdefc588f66d4260ae145ae8b",
+      "root": "tools",
+      "dest": "omnivoice",
+      "licence": "Mixed, see upstream notices",
+      "hardware": "any",
+      "group": "core",
+      "required": true,
+      "notes": "VoiceStudio v0.6.1 x64. Extracts the native server and companion DLLs. Space estimate includes the two temporary archives.",
+      "files": [
+        {
+          "path": "ggml-base.dll",
+          "size_bytes": 701440
+        },
+        {
+          "path": "ggml-cpu-alderlake.dll",
+          "size_bytes": 836608
+        },
+        {
+          "path": "ggml-cpu-cannonlake.dll",
+          "size_bytes": 880640
+        },
+        {
+          "path": "ggml-cpu-cascadelake.dll",
+          "size_bytes": 877568
+        },
+        {
+          "path": "ggml-cpu-haswell.dll",
+          "size_bytes": 837632
+        },
+        {
+          "path": "ggml-cpu-icelake.dll",
+          "size_bytes": 877568
+        },
+        {
+          "path": "ggml-cpu-sandybridge.dll",
+          "size_bytes": 836608
+        },
+        {
+          "path": "ggml-cpu-skylakex.dll",
+          "size_bytes": 880640
+        },
+        {
+          "path": "ggml-cpu-sse42.dll",
+          "size_bytes": 780800
+        },
+        {
+          "path": "ggml-cpu-x64.dll",
+          "size_bytes": 785408
+        },
+        {
+          "path": "ggml-vulkan.dll",
+          "size_bytes": 53699072
+        },
+        {
+          "path": "ggml.dll",
+          "size_bytes": 68608
+        },
+        {
+          "path": "msvcp140.dll",
+          "size_bytes": 652136
+        },
+        {
+          "path": "msvcp140_1.dll",
+          "size_bytes": 35696
+        },
+        {
+          "path": "msvcp140_2.dll",
+          "size_bytes": 271800
+        },
+        {
+          "path": "tts-server-windows-x86_64.exe",
+          "size_bytes": 867840
+        },
+        {
+          "path": "vcomp140.dll",
+          "size_bytes": 213864
+        },
+        {
+          "path": "vcruntime140.dll",
+          "size_bytes": 176488
+        },
+        {
+          "path": "vcruntime140_1.dll",
+          "size_bytes": 50544
+        }
+      ],
+      "installed_bytes": 412841790
+    },
+    {
+      "id": "omnivoice-base-q8",
+      "kind": "file",
+      "url": "https://huggingface.co/Serveurperso/OmniVoice-GGUF/resolve/361609388ae572a820d085185bbbe2a2aac4b30e/omnivoice-base-Q8_0.gguf",
+      "size_bytes": 656395008,
+      "sha256": "2882d887921798aea13d45236556bdf8012842ab6f8cd2690943eead6289f298",
+      "root": "models",
+      "dest": "omnivoice/omnivoice-base-Q8_0.gguf",
+      "licence": "CC-BY-NC-4.0",
+      "hardware": "any",
+      "group": "core",
+      "required": true,
+      "notes": "Pinned Q8_0 speech generation model."
+    },
+    {
+      "id": "omnivoice-tokenizer-q8",
+      "kind": "file",
+      "url": "https://huggingface.co/Serveurperso/OmniVoice-GGUF/resolve/361609388ae572a820d085185bbbe2a2aac4b30e/omnivoice-tokenizer-Q8_0.gguf",
+      "size_bytes": 288889600,
+      "sha256": "75204fa566a8e30984e7a1066da6557184c9fd099c8f1bc0cb5b9415edfec255",
+      "root": "models",
+      "dest": "omnivoice/omnivoice-tokenizer-Q8_0.gguf",
+      "licence": "CC-BY-NC-4.0",
+      "hardware": "any",
+      "group": "core",
+      "required": true,
+      "notes": "Pinned Q8_0 speech codec."
+    },
     {
       "id": "gufo-windows",
       "kind": "zip",

@@ -145,29 +145,42 @@ export default function SetupPage({
     void loadSetup();
   }, [load, loadSetup]);
 
+  const refreshProgress = useCallback(async () => {
+    const status = await getSetupStatus();
+    setPlan(status);
+    if (!status.running) {
+      setEngines(await getEngines());
+    }
+  }, []);
+
   // While a download runs, ask for progress once a second.
   useEffect(() => {
     if (plan?.running !== true) {
       return;
     }
+    let refreshing = false;
     const timer = window.setInterval(() => {
-      getSetupStatus()
-        .then((status) => setPlan(status))
+      if (refreshing) return;
+      refreshing = true;
+      refreshProgress()
         .catch((err: unknown) =>
           setSetupError(
             err instanceof Error ? err.message : "Could not read the download progress.",
           ),
-        );
+        )
+        .finally(() => {
+          refreshing = false;
+        });
     }, 1000);
     return () => window.clearInterval(timer);
-  }, [plan?.running]);
+  }, [plan?.running, refreshProgress]);
 
   const startDownload = useCallback(async () => {
     setSetupBusy(true);
     setSetupError(null);
     try {
       await startSetup();
-      setPlan(await getSetupStatus());
+      await refreshProgress();
     } catch (err) {
       setSetupError(
         err instanceof Error ? err.message : "Could not start the download.",
@@ -175,7 +188,7 @@ export default function SetupPage({
     } finally {
       setSetupBusy(false);
     }
-  }, []);
+  }, [refreshProgress]);
 
   const stopDownload = useCallback(async () => {
     try {

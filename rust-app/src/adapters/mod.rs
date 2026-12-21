@@ -16,6 +16,7 @@ pub mod writer;
 use crate::config::AppConfig;
 use crate::db::JobStore;
 use crate::engines::Engine;
+use crate::tts::VoiceEngine;
 use std::fs;
 use std::path::PathBuf;
 use std::time::Duration;
@@ -60,7 +61,7 @@ pub fn is_safe_test_file(name: &str) -> bool {
         .all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '_' || c == '-')
 }
 
-/// One GPU job at a time: Gufo and FlashHead share the Radeon.
+/// Serialize engine tests that share the GPU.
 static GPU_LOCK: tokio::sync::Mutex<()> = tokio::sync::Mutex::const_new(());
 
 /// How long a test may run, in seconds (from the brief).
@@ -78,7 +79,7 @@ pub async fn run(cfg: &AppConfig, store: &JobStore, engine: &Engine) -> Result<O
     let job = engine.job;
     let fut = async {
         match engine.id {
-            "voice.gufo" | "ears.gufo" | "face.flashhead" => {
+            "voice.omnivoice" | "voice.gufo" | "ears.gufo" | "face.flashhead" => {
                 let _gpu = GPU_LOCK.lock().await;
                 run_inner(cfg, store, engine.id).await
             }
@@ -100,7 +101,8 @@ async fn run_inner(cfg: &AppConfig, _store: &JobStore, id: &str) -> Result<Outco
         "writer.claude-code" | "writer.codex" | "writer.gemini-cli" | "writer.antigravity" => {
             writer::cli(cfg, id).await
         }
-        "voice.gufo" => voice::gufo(cfg).await,
+        "voice.omnivoice" => voice::test(cfg, VoiceEngine::OmniVoice).await,
+        "voice.gufo" => voice::test(cfg, VoiceEngine::Gufo).await,
         "face.flashhead" => face::flashhead(cfg).await,
         "ears.gufo" => ears::gufo(cfg).await,
         other => Err(format!("There is no test for {other}.")),
@@ -119,6 +121,7 @@ mod tests {
     #[test]
     fn safe_names_pass_and_paths_are_refused() {
         for good in [
+            "voice.omnivoice.wav",
             "voice.gufo.wav",
             "face.flashhead.mp4",
             "writer-ollama-local.txt",

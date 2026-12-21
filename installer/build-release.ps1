@@ -26,7 +26,7 @@
 
 .EXAMPLE
   pwsh -File installer/build-release.ps1
-  pwsh -File installer/build-release.ps1 -Version 1.0.0
+  pwsh -File installer/build-release.ps1 -StageOnly
 #>
 [CmdletBinding()]
 param(
@@ -34,6 +34,7 @@ param(
     # Defaults are relative to this repo, so the committed script never names
     # a private build folder. Override them for a real release build.
     [string]$OutDir,
+    [switch]$StageOnly,
 
     # The civicavatar-release host files this repo does not hold.
     [string]$InsightfaceWheel,
@@ -72,12 +73,14 @@ function Copy-Checked($source, $dest, $expectedSha, $expectedSize, $label) {
 }
 
 # --- Version --------------------------------------------------------------
-if (-not $Version) {
-    $cargo = Get-Content -LiteralPath (Join-Path $repo 'rust-app\Cargo.toml') -Raw
-    $m = [regex]::Match($cargo, '(?m)^version\s*=\s*"([^"]+)"')
-    if (-not $m.Success) { throw 'Could not read the version from rust-app/Cargo.toml.' }
-    $Version = $m.Groups[1].Value
+$cargo = Get-Content -LiteralPath (Join-Path $repo 'rust-app\Cargo.toml') -Raw
+$m = [regex]::Match($cargo, '(?m)^version\s*=\s*"([^"]+)"')
+if (-not $m.Success) { throw 'Could not read the version from rust-app/Cargo.toml.' }
+$cargoVersion = $m.Groups[1].Value
+if ($Version -and $Version -ne $cargoVersion) {
+    throw "Requested version $Version does not match Cargo version $cargoVersion."
 }
+$Version = $cargoVersion
 if (-not $OutDir) { $OutDir = Join-Path $repo "dist\release-$Version" }
 if (-not $InsightfaceWheel) {
     $InsightfaceWheel = Join-Path $repo 'setup\wheels\insightface-0.7.3-cp313-cp313-win_amd64.whl'
@@ -117,7 +120,7 @@ $remap = @(
 $env:RUSTFLAGS = (@($env:RUSTFLAGS, $remap) | Where-Object { $_ }) -join ' '
 Push-Location (Join-Path $repo 'rust-app')
 try {
-    & cargo build --release
+    & cargo build --release --locked
     Assert-Ok 'cargo build --release'
 } finally { Pop-Location }
 $exe = Join-Path $repo 'rust-app\target\release\civic-avatar.exe'
@@ -160,6 +163,9 @@ foreach ($name in $runtimePy) {
     if (-not (Test-Path -LiteralPath $src)) { throw "Missing run-time helper: $src" }
     Copy-Item -LiteralPath $src -Destination (Join-Path $appDest $name)
 }
+$appAssets = Join-Path $appDest 'assets'
+New-Item -ItemType Directory -Path $appAssets | Out-Null
+Copy-Item -LiteralPath (Join-Path $repo 'app\assets\latentsync_mask.png') -Destination $appAssets
 
 # The four bundled studio backgrounds. On first start the app copies these
 # into the data root when its backgrounds folder has no images yet.
@@ -178,6 +184,13 @@ if (Test-Path -LiteralPath $bgSrc -PathType Container) {
 Copy-Item -LiteralPath (Join-Path $repo 'LICENSE') -Destination (Join-Path $stage 'LICENSE')
 Copy-Item -LiteralPath (Join-Path $repo 'NOTICE') -Destination (Join-Path $stage 'NOTICE')
 Copy-Item -LiteralPath (Join-Path $installerDir 'README.txt') -Destination (Join-Path $stage 'README.txt')
+Copy-Item -LiteralPath (Join-Path $repo 'README.md') -Destination $stage
+Copy-Item -LiteralPath (Join-Path $repo 'CHANGELOG.md') -Destination $stage
+$docsDest = Join-Path $stage 'docs'
+New-Item -ItemType Directory -Path $docsDest | Out-Null
+foreach ($name in @('MANUAL.md', 'USER-GUIDE.md', 'TECHNICAL-GUIDE.md', 'ARCHITECTURE.md', 'SETUP.md', 'API.md', 'MCP.md', 'COMPONENTS.md')) {
+    Copy-Item -LiteralPath (Join-Path $repo "docs\$name") -Destination $docsDest
+}
 
 $setupDest = Join-Path $stage 'setup'
 New-Item -ItemType Directory -Force -Path $setupDest | Out-Null
@@ -257,6 +270,12 @@ $releaseManifest = Join-Path $release 'manifest.release.json'
 Copy-Item -LiteralPath $releaseManifest -Destination (Join-Path $setupDest 'manifest.release.json')
 Write-Host '  wrote manifest.release.json (staged as setup\manifest.release.json)'
 
+if ($StageOnly) {
+    Write-Host "Staged program folder: $stage"
+    Write-Host "Release support files: $release"
+    return
+}
+
 # 3d. The installer (unsigned here).
 Write-Host 'Building the installer (iscc)...'
 $iscc = Get-Command iscc -ErrorAction SilentlyContinue
@@ -270,7 +289,7 @@ if (-not (Test-Path -LiteralPath $installerExe)) { throw "Installer not built: $
 Write-Host ''
 Write-Host 'Release assets:'
 Get-ChildItem -LiteralPath $release -File | Sort-Object Name | ForEach-Object {
-    '{0,14:N0}  {1}  {2}' -f $_.Length, (Sha256Of $_.FullName), $_.Name
+    '{0,14:N0}  {1}' -f $_.Length, $_.Name
 }
 Write-Host ''
 Write-Host "Staged program folder: $stage"

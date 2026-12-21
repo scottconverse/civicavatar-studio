@@ -35,11 +35,8 @@ if (-not (Test-Path $exe)) {
 $up = $false
 try { $null = Invoke-RestMethod -Uri "$url/api/health" -TimeoutSec 1; $up = $true } catch {}
 if (-not $up) {
+  # The app opens Studio itself when it starts.
   Start-Process -FilePath $exe -WorkingDirectory $here
-  for ($i = 0; $i -lt 60; $i++) {
-    Start-Sleep -Milliseconds 500
-    try { $null = Invoke-RestMethod -Uri "$url/api/health" -TimeoutSec 1; $up = $true; break } catch {}
-  }
+} else {
+  Start-Process "$url/"
 }
-
-Start-Process "$url/app/"

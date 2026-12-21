@@ -1,15 +1,19 @@
 //! Voice tests: speak the built-in test sentence and save a WAV.
 //!
-//! The only engine is local (Gufo Qwen3-TTS). There is no cloud voice engine.
+//! Each test calls the selected local engine directly.
 
 use super::{ensure_test_wav, output_url, tests_dir, Outcome, TEST_SENTENCE};
 use crate::config::AppConfig;
+use crate::tts::{synthesize_with_engine, VoiceEngine};
 use std::fs;
 use std::sync::atomic::AtomicBool;
 use std::sync::Arc;
 
-/// Local Gufo Qwen3-TTS test through the existing `tts.rs` path.
-pub async fn gufo(cfg: &AppConfig) -> Result<Outcome, String> {
+pub async fn test(cfg: &AppConfig, engine: VoiceEngine) -> Result<Outcome, String> {
+    let id = match engine {
+        VoiceEngine::OmniVoice => "voice.omnivoice",
+        VoiceEngine::Gufo => "voice.gufo",
+    };
     let dir = tests_dir(cfg);
     fs::create_dir_all(&dir).map_err(|e| format!("Could not make the test folder: {e}"))?;
     let ref_wav = ensure_test_wav(cfg)?;
@@ -17,14 +21,16 @@ pub async fn gufo(cfg: &AppConfig) -> Result<Outcome, String> {
     fs::write(&ref_txt, TEST_SENTENCE)
         .map_err(|e| format!("Could not write the reference text: {e}"))?;
 
-    let work = dir.join("_voice_work");
-    let out_24k = dir.join("voice.gufo-24k.wav");
-    let out_16k = dir.join("voice.gufo.wav");
+    let work = dir.join(format!("_{id}_work"));
+    let out_24k = dir.join(format!("{id}-24k.wav"));
+    let output_name = format!("{id}.wav");
+    let out_16k = dir.join(&output_name);
     let cancel = Arc::new(AtomicBool::new(false));
     let log = |_: &str| {};
     let progress = |_: usize, _: usize| {};
 
-    let secs = crate::tts::synthesize_with_gufo(
+    let secs = synthesize_with_engine(
+        engine,
         cfg,
         TEST_SENTENCE,
         &ref_wav,
@@ -44,6 +50,6 @@ pub async fn gufo(cfg: &AppConfig) -> Result<Outcome, String> {
 
     Ok(Outcome {
         summary: format!("Made {secs:.1} s of speech."),
-        output_url: Some(output_url("voice.gufo.wav")),
+        output_url: Some(output_url(&output_name)),
     })
 }

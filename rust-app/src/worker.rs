@@ -1,7 +1,7 @@
 use crate::avatar::{composite_aspect_ratio, replace_audio, WarmFlashHeadRunner};
 use crate::config::{self, AppConfig, PhotoEngine};
 use crate::db::{Job, JobStore};
-use crate::tts::synthesize_with_gufo;
+use crate::tts::{synthesize_with_engines, VoiceEngine};
 use crate::twin::{self, WarmLatentSyncRunner};
 use chrono::Local;
 use std::collections::HashMap;
@@ -220,7 +220,14 @@ impl GpuWorker {
                 );
             };
 
-            let dur_sec = synthesize_with_gufo(
+            let choices = self.store.engine_choices()?;
+            let engines: &[VoiceEngine] = match choices.get("voice").map(String::as_str) {
+                Some("voice.gufo") => &[VoiceEngine::Gufo],
+                Some("voice.omnivoice") => &[VoiceEngine::OmniVoice],
+                _ => &[VoiceEngine::OmniVoice, VoiceEngine::Gufo],
+            };
+            let dur_sec = synthesize_with_engines(
+                engines,
                 &self.cfg,
                 &job.script_text,
                 &ref_wav,

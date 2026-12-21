@@ -111,22 +111,40 @@ describe("Make a video page", () => {
     expect(calls.some((c) => c.url === "/api/profiles/new-presenter/voice-sample")).toBe(true);
   });
 
-  it("shows the presenter, look, script, languages and captions", async () => {
+  it("shows the presenter, video format, script, languages and captions", async () => {
     render(<MakeVideoPage />);
     expect(await screen.findByRole("heading", { name: "Make a video" })).toBeInTheDocument();
     expect(screen.getByRole("combobox", { name: "Who is speaking" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Video format" })).toBeInTheDocument();
     expect(screen.getByRole("radio", { name: "Photo avatar" })).toBeInTheDocument();
     expect(screen.getByRole("textbox", { name: "What to say" })).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "English" })).toBeChecked();
     expect(screen.getByRole("checkbox", { name: "Burn captions into the video" })).toBeChecked();
   });
 
-  it("disables Video Twin when the presenter has no footage", async () => {
+  it("offers upload or existing footage after choosing Video Twin", async () => {
+    const user = userEvent.setup();
+    mockFetch({
+      "GET /api/profiles": () => json([
+        profiles[0],
+        { ...profiles[0], id: "ready-presenter", name: "Ready Presenter", has_twin_footage: true },
+      ]),
+      "GET /api/backgrounds": () => json({ custom: [], cutout_available: false }),
+    });
     render(<MakeVideoPage />);
     const twin = await screen.findByRole("radio", { name: "Video Twin" });
-    expect(twin).toBeDisabled();
-    expect(screen.getByText(/Video Twin needs footage of the presenter/)).toBeInTheDocument();
-    expect(screen.getByLabelText("Footage of the presenter (MP4)")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Footage of the presenter (MP4)")).not.toBeInTheDocument();
+    await user.click(twin);
+    expect(twin).toBeChecked();
+    expect(screen.getByLabelText("Footage of the presenter (MP4)")).toBeVisible();
+    await user.type(screen.getByRole("textbox", { name: "What to say" }), "Here is today's update.");
+    expect(screen.getByRole("button", { name: "Make video" })).toBeDisabled();
+    await user.click(screen.getByRole("button", { name: /Use Ready Presenter/ }));
+    expect(screen.getByRole("combobox", { name: "Who is speaking" })).toHaveValue("ready-presenter");
+    expect(screen.getByText(/footage is already attached/)).toBeVisible();
+    expect(screen.getByLabelText("Footage of the presenter (MP4)")).not.toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Background" })).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Make video" })).toBeEnabled();
   });
 
   it("fills the script box when the draft comes back", async () => {

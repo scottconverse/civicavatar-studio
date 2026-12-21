@@ -51,7 +51,7 @@ Liveness. No body needed.
 {
   "status": "ok",
   "runtime": "rust-native",
-  "version": "1.0.0",
+  "version": "1.1.1",
   "local_only": true,
   "update_check": false,
   "gpu": "AMD Radeon 8060S (ROCm 10.0)"
@@ -86,7 +86,7 @@ The newest release, when the update check is on. Off means no network call at
 all:
 
 ```json
-{ "enabled": false, "current": "1.0.0" }
+{ "enabled": false, "current": "1.1.1" }
 ```
 
 On:
@@ -94,11 +94,11 @@ On:
 ```json
 {
   "enabled": true,
-  "current": "1.0.0",
-  "latest": "v1.1.0",
-  "newer": true,
-  "url": "https://github.com/scottconverse/civicavatar-studio/releases/tag/v1.1.0",
-  "checked_at": "2026-12-10T12:00:00Z",
+  "current": "1.1.1",
+  "latest": "v1.1.1",
+  "newer": false,
+  "url": "https://github.com/scottconverse/civicavatar-studio/releases/tag/v1.1.1",
+  "checked_at": "2026-12-20T12:00:00Z",
   "error": null
 }
 ```
@@ -263,6 +263,14 @@ queued.
 curl -X POST http://127.0.0.1:8787/api/jobs/town-update-a1b2c3/cancel
 ```
 
+### `POST /api/jobs/:id/recover`
+
+Saves a stored partial MKV as a recovered MP4. If the mastered WAV exists, the
+app muxes it into the recovered video. On success the app updates the job's
+video path, marks it `SUCCEEDED`, and returns `{"recovered_mp4":"..."}`.
+The route returns 404 when the job or partial MKV record is missing and 500
+when recovery muxing fails.
+
 ### `DELETE /api/jobs/:id`
 
 Removes the job and its files. `{"deleted": true, "id": "..."}`. Deleting an
@@ -303,6 +311,21 @@ curl -X POST http://127.0.0.1:8787/api/script/translate \
   -H "Content-Type: application/json" \
   -d '{"text":"Good evening.","language":"Spanish"}'
 ```
+
+## Engine settings and tests
+
+- `GET /api/engines` returns the engine catalog, readiness, saved choices, and
+  automatic order for each job. Automatic voice cloning prefers
+  `voice.omnivoice`, with `voice.gufo` as the fallback. Gufo transcription is
+  listed separately as `ears.gufo`.
+- `PUT /api/engines/choice` saves a choice. Send `{"job":"voice","engine":"auto"}`
+  for automatic voice selection or use a specific engine ID. The response
+  contains the updated `choices` map.
+- `POST /api/engines/voice.omnivoice/test` runs a short sample with OmniVoice
+  and returns `ok`, `engine`, `seconds`, `summary`, and `output_url` on success.
+  Use `voice.gufo` in the URL to test Gufo synthesis or `ears.gufo` to
+  test transcription. A failed test returns
+  `ok: false` and an `error` message.
 
 ## MCP server (`civic-avatar.exe mcp`)
 

@@ -14,6 +14,10 @@ const TABS: { id: TabId; label: string }[] = [
   { id: "setup", label: "Setup" },
 ];
 
+function tabFromHash(): TabId | undefined {
+  return TABS.find(({ id }) => window.location.hash === `#${id}`)?.id;
+}
+
 const TEXT_SIZE_KEY = "civicavatar-text-size";
 const TEXT_SIZES = [18, 20, 22, 24, 26, 28] as const;
 const DEFAULT_TEXT_SIZE = 20;
@@ -42,10 +46,10 @@ function readDismissed(): string | null {
 }
 
 export default function App() {
-  const [tab, setTab] = useState<TabId>("make");
+  const [tab, setTab] = useState<TabId>(() => tabFromHash() ?? "make");
   // True once the person has picked a page; the first-run redirect never
   // overrides a choice they made.
-  const pickedTabRef = useRef(false);
+  const pickedTabRef = useRef(tabFromHash() !== undefined);
   const [textSize, setTextSize] = useState<number>(readTextSize);
   const [updateCheckOn, setUpdateCheckOn] = useState<boolean | null>(null);
   const [update, setUpdate] = useState<UpdateInfo | null>(null);
@@ -69,6 +73,18 @@ export default function App() {
     return () => {
       alive = false;
     };
+  }, []);
+
+  useEffect(() => {
+    function followHash() {
+      const requested = tabFromHash();
+      if (requested !== undefined) {
+        pickedTabRef.current = true;
+        setTab(requested);
+      }
+    }
+    window.addEventListener("hashchange", followHash);
+    return () => window.removeEventListener("hashchange", followHash);
   }, []);
 
   // First run: when required parts are missing, open on Setup so the person
@@ -193,6 +209,7 @@ export default function App() {
           CivicAvatar Studio <span className="version">v{serverVersion ?? __APP_VERSION__}</span>
         </div>
         <nav className="tabs" aria-label="Pages">
+          <a href="/" className="btn btn-small">Back to Studio</a>
           {TABS.map((t) => (
             <button
               key={t.id}

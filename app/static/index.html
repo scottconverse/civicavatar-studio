@@ -19,7 +19,7 @@
       display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap;
       padding: 12px 20px; background: var(--panel2); border-bottom: 1px solid var(--border); flex-shrink: 0;
     }
-    .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 19px; }
+    .brand { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; font-weight: 700; font-size: 19px; }
     .pill {
       font-size: 13px; font-weight: 700; padding: 4px 12px; border-radius: 999px;
       background: rgba(20,184,166,0.16); color: #5eead4; border: 1px solid rgba(20,184,166,0.35);
@@ -32,6 +32,32 @@
     nav.tabs button.active { background: #1e293b; color: #fff; box-shadow: inset 0 0 0 1px var(--border); }
     .tab-pane { flex: 1; display: none; overflow: hidden; }
     .tab-pane.active { display: flex; }
+
+    [hidden] { display: none !important; }
+    :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+    .header-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .header-link { color: var(--text); padding: 7px 10px; font-weight: 600; text-underline-offset: 3px; }
+    .format-picker { margin: 0; padding: 0; border: 0; min-width: 0; }
+    .format-picker legend { font-weight: 700; margin-bottom: 7px; }
+    .format-card { display: block; text-transform: none; letter-spacing: normal; margin: 0; }
+    .format-card:has(input:checked) { border-color: var(--accent); background: #172c45; }
+    .format-card input { accent-color: var(--accent); margin: 0 7px 0 0; }
+    .format-card .m-sub { display: block; font-weight: 400; }
+    .monitor-toolbar, .monitor-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; }
+    .monitor-toolbar { justify-content: space-between; }
+    .format-status { margin: 7px 0 0; color: var(--muted); font-size: 13px; overflow-wrap: anywhere; }
+    .footage-actions { margin-top: 5px; }
+    .footage-actions summary { color: #7dd3fc; cursor: pointer; padding-block: 5px; }
+    .footage-actions input { display: block; max-width: 100%; margin-bottom: 5px; }
+    .studio-error { margin: 0; color: #fecaca; }
+    @media (max-width: 900px) {
+      body { overflow: auto; }
+      .studio-grid, .cap-grid { grid-template-columns: minmax(0, 1fr) !important; overflow: visible !important; }
+      .tab-pane.active { overflow: visible; }
+      nav.tabs { flex-wrap: wrap; }
+      .stepper { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+      .recent-strip { grid-template-columns: minmax(0, 1fr) !important; }
+    }
 
     /* Studio Tab */
     .studio-grid { flex: 1; display: grid; grid-template-columns: 510px 1fr; gap: 16px; padding: 16px; overflow: hidden; }
@@ -167,13 +193,14 @@
       <button id="tabBtnLibrary" onclick="switchTab('library')">2. Media Library (<span id="libCount">0</span>)</button>
       <button id="tabBtnCapture" onclick="switchTab('capture')">3. Presenters &amp; Capture</button>
     </nav>
-    <div style="display:flex;gap:8px;align-items:center">
+    <div class="header-actions">
       <div style="display:flex;align-items:center;gap:4px;background:var(--bg);padding:3px 6px;border-radius:8px;border:1px solid var(--border)">
         <span style="font-size:12px;color:var(--muted);padding:0 4px">Text:</span>
         <button class="btn-secondary btn-sm" style="padding:4px 9px" onclick="stepZoom(-10)" title="Smaller text">A-</button>
         <span id="zoomLabel" style="font-size:13px;font-weight:700;min-width:42px;text-align:center">100%</span>
         <button class="btn-secondary btn-sm" style="padding:4px 9px" onclick="stepZoom(10)" title="Larger text">A+</button>
       </div>
+      <a class="header-link" href="/app/#setup">Setup &amp; engines</a>
       <button class="btn-secondary btn-sm" onclick="openOutputs()">Open Output Folder</button>
     </div>
   </header>
@@ -183,18 +210,42 @@
     <div class="studio-grid">
       <section class="card scroll-y">
         <div>
-          <label>Presenter</label>
+          <label for="profileSelect">Presenter</label>
           <div class="profile-box">
             <img id="profileImg" src="" alt="Presenter" />
             <div style="flex:1">
-              <select id="profileSelect" onchange="onProfileChange()"></select>
+              <select id="profileSelect" onchange="selectPresenter()"></select>
               <div style="display:flex;justify-content:space-between;align-items:center;margin-top:5px">
-                <span style="font-size:11px;color:var(--muted)">Local portrait + voice clone</span>
+                <span id="presenterStatus" class="format-status">Loading presenters…</span>
                 <button class="btn-secondary btn-sm" style="padding:3px 8px;font-size:11px" onclick="switchTab('capture')">+ Record / Import</button>
               </div>
             </div>
           </div>
         </div>
+
+        <fieldset class="format-picker">
+          <legend>What are you starting with?</legend>
+          <div class="mode-grid">
+            <label class="mode-card format-card">
+              <input type="radio" name="videoFormat" value="photo" checked onchange="setVideoFormat(this.value)" />Photo avatar
+              <span class="m-sub">Animate a still portrait.</span>
+            </label>
+            <label class="mode-card format-card">
+              <input type="radio" name="videoFormat" value="twin" onchange="setVideoFormat(this.value)" />Video Twin
+              <span class="m-sub">Give existing footage a new script.</span>
+            </label>
+          </div>
+          <div id="twinControls" hidden>
+            <p id="footageStatus" class="format-status" role="status"></p>
+            <details id="footageTools" class="footage-actions">
+              <summary id="footageAction">Add presenter footage</summary>
+              <label for="twinFootage">Presenter footage (MP4)</label>
+              <input id="twinFootage" type="file" accept="video/mp4,.mp4" onchange="uploadTwinFootage(this)" />
+            </details>
+            <p id="footageError" class="studio-error" role="alert" hidden></p>
+            <label class="toggle"><input id="twinCaptions" type="checkbox" checked /><span>Include captions</span></label>
+          </div>
+        </fieldset>
 
         <div class="row2">
           <div>
@@ -218,7 +269,7 @@
         </div>
 
         <div>
-          <label for="scriptInput">Script (What Your Digital Twin Will Say)</label>
+          <label for="scriptInput">Script</label>
           <textarea id="scriptInput" placeholder="Type or paste your script here...">This clip was generated completely locally in CivicAvatar Studio.</textarea>
           <div class="meta-line" style="margin-top:4px">
             <span id="wordCount">0 words</span>
@@ -226,8 +277,8 @@
           </div>
         </div>
 
-        <div>
-          <label>Render Mode (Stays Warm After First Run)</label>
+        <div data-photo-only>
+          <label>Photo Render Quality</label>
           <div class="mode-grid">
             <div id="modeLite" class="mode-card" onclick="selectMode('lite')">
               <div class="m-title"><span>Fast Mode</span><span style="color:#5eead4">Lite</span></div>
@@ -240,7 +291,7 @@
           </div>
         </div>
 
-        <div>
+        <div data-photo-only>
           <label for="aspectSelect">Output Frame Format</label>
           <select id="aspectSelect" onchange="syncBgControls()">
             <option value="16:9" selected>16:9 Widescreen (1920x1080)</option>
@@ -249,10 +300,10 @@
           </select>
         </div>
 
-        <div id="bgControlsWrap">
+        <div id="bgControlsWrap" hidden>
           <div class="row2">
             <div>
-              <label for="bgSelect">Background (Local GPU Cutout)</label>
+              <label for="bgSelect">Background</label>
               <select id="bgSelect" onchange="updateBgPreview()">
                 <option value="real_room" selected>Real Room (Seamless 16:9)</option>
                 <option value="blur_room">Bokeh Blurred Room (Cutout)</option>
@@ -292,9 +343,10 @@
           <label class="toggle"><input id="trimBreaths" type="checkbox" checked /><span>Clean Double-Breaths</span></label>
         </div>
 
+        <p id="renderError" class="studio-error" role="alert" hidden></p>
         <div style="display:flex;gap:10px;margin-top:2px">
-          <button id="btnVoicePreview" class="btn-secondary" onclick="submitJob(true)">Voice Preview (~15s)</button>
-          <button id="btnGenerateVideo" class="btn-primary" onclick="submitJob(false)">Generate Avatar Video</button>
+          <button id="btnVoicePreview" class="btn-secondary" onclick="submitJob(true)">Preview Voice</button>
+          <button id="btnGenerateVideo" class="btn-primary" onclick="submitJob(false)">Make Video</button>
         </div>
       </section>
 
@@ -302,7 +354,7 @@
         <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
           <div>
             <div id="selTitle" style="font-weight:700;font-size:16px">Ready to create</div>
-            <div id="selStage" style="font-size:12px;color:var(--muted)">Select a mode and click Generate Avatar Video</div>
+            <div id="selStage" style="font-size:12px;color:var(--muted)">Choose a presenter, add a script and click Make Video.</div>
           </div>
           <div style="display:flex;gap:8px" id="selActions"></div>
         </div>
@@ -321,9 +373,9 @@
           <span style="color:var(--muted);font-size:14px">Your video or voice preview will play here.</span>
         </div>
 
-        <div style="display:flex;justify-content:space-between;align-items:center">
+        <div class="monitor-toolbar">
           <label style="margin:0">Latest Clips</label>
-          <div style="display:flex;gap:8px">
+          <div class="monitor-actions">
             <button class="btn-secondary btn-sm" onclick="toggleLogs()">Toggle Logs</button>
             <button class="btn-secondary btn-sm" onclick="switchTab('library')">Open Media Library &rarr;</button>
           </div>
@@ -468,6 +520,11 @@
   <script>
     let jobs = [], profiles = [], selectedId = null, selectedMode = 'pro', showLogs = false;
     let compareIds = [];
+    let videoFormat = 'photo', cutoutAvailable = false, uploadingFootage = false;
+    let loadingProfiles = true;
+    const presenterSelect = document.getElementById('profileSelect');
+    const presenterPreference = 'civicavatar-presenter';
+    const formatPreference = 'civicavatar-video-format';
     let currentStream = null, mediaRecorder = null, recordedChunks = [], recMode = null, recStart = 0, recTimerInt = null;
     let capturedPortraitBlob = null, capturedAudioBlob = null;
     let audioCtx = null, analyser = null, meterRaf = null;
@@ -525,7 +582,7 @@
 
     function syncBgControls() {
       const ar = document.getElementById('aspectSelect').value;
-      document.getElementById('bgControlsWrap').style.display = (ar === '1:1') ? 'none' : 'block';
+      document.getElementById('bgControlsWrap').hidden = videoFormat !== 'photo' || !cutoutAvailable || ar === '1:1';
     }
 
     async function loadBackgrounds(selectValue) {
@@ -534,6 +591,8 @@
       const d = await res.json();
       const sel = document.getElementById('bgSelect');
       const prev = selectValue || sel.value || 'real_room';
+      cutoutAvailable = d.cutout_available === true;
+      syncBgControls();
       const rooms = [
         '<option value="real_room">Real Room (Seamless 16:9)</option>',
         '<option value="blur_room">Bokeh Blurred Room (Cutout)</option>'
@@ -546,8 +605,8 @@
         '<option value="studio_editorial">Color: Twilight Purple</option>',
         '<option value="studio_light">Color: Light Gray</option>'
       ];
-      const customs = (d.custom || []).map(f => `<option value="custom:${f}">Custom: ${f}</option>`);
-      sel.innerHTML = rooms.concat(customs).concat(colors).join('');
+      sel.innerHTML = rooms.concat(colors).join('');
+      for (const file of d.custom || []) sel.add(new Option(`Custom: ${file}`, `custom:${file}`), 2);
       if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
       updateBgPreview();
     }
@@ -600,59 +659,167 @@
       }
     }
 
-    async function loadProfiles() {
-      const res = await fetch('/api/profiles');
-      profiles = await res.json();
-      const sel = document.getElementById('profileSelect');
-      sel.innerHTML = profiles.map(p => `<option value="${p.id}">${p.name}</option>`).join('');
-      const tgt = document.getElementById('impTarget');
-      tgt.innerHTML = profiles.map(p => `<option value="${p.id}">Update ${p.name}</option>`).join('') + '<option value="__new__">+ Create New Presenter</option>';
+    function activePresenter() {
+      return profiles.find(p => p.id === presenterSelect.value);
+    }
+
+    async function loadProfiles(preferredId) {
+      try {
+        const res = await fetch('/api/profiles');
+        if (!res.ok) throw new Error('Could not load presenters.');
+        profiles = await res.json();
+        const previous = preferredId || presenterSelect.value || localStorage.getItem(presenterPreference);
+        // On first use, offer an existing Video Twin before asking for a file.
+        const initial = profiles.find(p => p.id === previous)
+          || profiles.find(p => p.has_twin_footage && p.has_voice)
+          || profiles[0];
+        presenterSelect.replaceChildren(...profiles.map(p => new Option(
+          p.has_twin_footage ? `${p.name} (footage ready)` : p.name, p.id)));
+        if (initial) presenterSelect.value = initial.id;
+        const savedFormat = localStorage.getItem(formatPreference);
+        if (loadingProfiles) setVideoFormat(
+          savedFormat === 'photo' || savedFormat === 'twin' ? savedFormat
+            : initial?.has_twin_footage ? 'twin' : 'photo', false);
+        const target = document.getElementById('impTarget');
+        target.replaceChildren(...profiles.map(p => new Option(`Update ${p.name}`, p.id)),
+          new Option('+ Create New Presenter', '__new__'));
+        if (!initial) target.value = '__new__';
+        onProfileChange();
+      } catch (error) {
+        document.getElementById('presenterStatus').textContent = error.message;
+      } finally {
+        loadingProfiles = false;
+        syncCreateControls();
+      }
+    }
+
+    function selectPresenter() {
+      localStorage.setItem(presenterPreference, presenterSelect.value);
+      setFootageError('');
+      document.getElementById('footageTools').open = false;
       onProfileChange();
     }
 
     function onProfileChange() {
-      const id = document.getElementById('profileSelect').value;
-      const p = profiles.find(x => x.id === id);
-      if (p?.portrait_url) document.getElementById('profileImg').src = `${p.portrait_url}?t=${Date.now()}`;
+      const profile = activePresenter();
+      const portrait = document.getElementById('profileImg');
+      portrait.hidden = !profile?.portrait_url;
+      if (profile?.portrait_url) portrait.src = `${profile.portrait_url}?t=${Date.now()}`;
+      document.getElementById('presenterStatus').textContent = !profile ? 'Record or import a presenter to get started.'
+        : !profile.has_voice ? 'Add a voice sample in Presenters & Capture.'
+        : profile.has_twin_footage ? 'Voice and footage ready' : 'Voice ready';
+      syncCreateControls();
     }
 
+    function setVideoFormat(format, remember = true) {
+      videoFormat = format;
+      if (remember) localStorage.setItem(formatPreference, format);
+      document.querySelector(`input[name="videoFormat"][value="${format}"]`).checked = true;
+      document.getElementById('twinControls').hidden = format !== 'twin';
+      for (const field of document.querySelectorAll('[data-photo-only]')) field.hidden = format !== 'photo';
+      syncBgControls();
+      syncCreateControls();
+    }
+
+    const renderError = document.getElementById('renderError');
     let isSubmitting = false;
+    function syncCreateControls() {
+      const profile = activePresenter();
+      const hasFootage = profile?.has_twin_footage === true;
+      const ready = Boolean(profile?.has_voice) && scriptEl.value.trim() !== '' && !isSubmitting;
+      document.getElementById('btnVoicePreview').disabled = !ready;
+      document.getElementById('btnGenerateVideo').disabled = !ready || (videoFormat === 'twin' && (!hasFootage || uploadingFootage));
+      const tools = document.getElementById('footageTools');
+      tools.hidden = !profile;
+      if (profile && !hasFootage) tools.open = true;
+      document.getElementById('footageAction').textContent = hasFootage ? 'Replace footage' : 'Add presenter footage';
+      document.getElementById('twinFootage').disabled = uploadingFootage;
+      document.getElementById('footageStatus').textContent = uploadingFootage ? 'Uploading footage…'
+        : hasFootage ? `Using footage already saved for ${profile.name}.`
+        : profile ? 'Choose a presenter marked “footage ready” above, or add a short MP4 of this presenter talking.'
+        : 'Choose a presenter first.';
+    }
+    scriptEl.addEventListener('input', syncCreateControls);
+
+    function setFootageError(message) {
+      const error = document.getElementById('footageError');
+      error.textContent = message;
+      error.hidden = !message;
+    }
+
+    async function uploadTwinFootage(input) {
+      const file = input.files[0];
+      const profile = activePresenter();
+      if (!file || !profile || uploadingFootage) return;
+      uploadingFootage = true;
+      presenterSelect.disabled = true;
+      setFootageError('');
+      syncCreateControls();
+      try {
+        const form = new FormData();
+        form.append('file', file);
+        const response = await fetch(`/api/profiles/${encodeURIComponent(profile.id)}/footage`, {
+          method: 'POST', body: form
+        });
+        if (!response.ok) throw new Error(await response.text() || 'Could not upload footage.');
+        profile.has_twin_footage = true;
+        presenterSelect.selectedOptions[0].textContent = `${profile.name} (footage ready)`;
+        document.getElementById('footageTools').open = false;
+      } catch (error) {
+        setFootageError(error.message);
+      } finally {
+        uploadingFootage = false;
+        presenterSelect.disabled = false;
+        input.value = '';
+        onProfileChange();
+      }
+    }
+
     async function submitJob(audioOnly) {
-      if (isSubmitting) return;
+      const profile = activePresenter();
+      if (isSubmitting || !profile?.has_voice) return;
       const script = scriptEl.value.trim();
-      if (!script) return alert('Please enter a script first.');
+      if (!script || (!audioOnly && videoFormat === 'twin' && (!profile.has_twin_footage || uploadingFootage))) return;
+      const isTwin = !audioOnly && videoFormat === 'twin';
+      const aspect = document.getElementById('aspectSelect').value;
       isSubmitting = true;
+      syncCreateControls();
+      renderError.hidden = true;
       const btn = document.getElementById(audioOnly ? 'btnVoicePreview' : 'btnGenerateVideo');
-      const origTxt = btn ? btn.textContent : '';
-      if (btn) { btn.disabled = true; btn.textContent = audioOnly ? 'Starting Voice...' : 'Starting Render...'; }
+      const originalText = btn.textContent;
+      btn.textContent = audioOnly ? 'Starting Preview…' : 'Starting Video…';
       try {
         const res = await fetch('/api/jobs', {
           method: 'POST',
           headers: {'Content-Type': 'application/json'},
           body: JSON.stringify({
             title: document.getElementById('titleInput').value.trim() || 'Studio Clip',
-            profile_id: document.getElementById('profileSelect').value,
+            profile_id: profile.id,
             script_text: script,
             pace: parseFloat(paceEl.value),
             level_audio: document.getElementById('levelAudio').checked,
             trim_breaths: document.getElementById('trimBreaths').checked,
             audio_only: audioOnly,
+            mode: isTwin ? 'twin' : 'photo',
+            captions: isTwin ? document.getElementById('twinCaptions').checked : undefined,
             model_type: selectedMode,
             language: document.getElementById('langSelect').value || 'English',
-            aspect_ratio: document.getElementById('aspectSelect').value || '16:9',
-            bg_mode: document.getElementById('bgSelect').value || 'real_room',
-            layout: document.getElementById('layoutSelect').value || 'center'
+            aspect_ratio: isTwin ? '16:9' : aspect,
+            bg_mode: isTwin || !cutoutAvailable || aspect === '1:1' ? 'real_room' : document.getElementById('bgSelect').value,
+            layout: isTwin || !cutoutAvailable || aspect === '1:1' ? 'center' : document.getElementById('layoutSelect').value
           })
         });
-        if (!res.ok) return alert('Failed to start job.');
+        if (!res.ok) throw new Error(await res.text() || 'Could not start the job.');
         const job = await res.json();
         selectedId = job.id;
         await refreshJobs();
+      } catch (error) {
+        renderError.textContent = error.message;
+        renderError.hidden = false;
       } finally {
-        setTimeout(() => {
-          isSubmitting = false;
-          if (btn) { btn.disabled = false; btn.textContent = origTxt; }
-        }, 1200);
+        isSubmitting = false;
+        btn.textContent = originalText;
+        syncCreateControls();
       }
     }
 
@@ -700,7 +867,8 @@
     function renderSelected(job) {
       if (!job) return;
       updateStepper(job);
-      document.getElementById('selTitle').textContent = `${job.title} (${(job.model_type || 'pro').toUpperCase()})`;
+      const format = job.mode === 'twin' ? 'Video Twin' : job.mode === 'voice' ? 'Voice preview' : (job.model_type || 'pro').toUpperCase();
+      document.getElementById('selTitle').textContent = `${job.title} (${format})`;
       const vram = job.peak_vram_gib ? ` | Peak VRAM: ${job.peak_vram_gib.toFixed(2)} GiB` : '';
       const dur = job.duration_sec ? ` | ${job.duration_sec.toFixed(1)}s` : '';
       const elSec = (job.status === 'RUNNING' && job.created_at) ? Math.max(0, Math.floor(Date.now()/1000 - job.created_at)) : null;
@@ -1251,7 +1419,7 @@
         capturedPortraitBlob = null; capturedAudioBlob = null;
         document.getElementById('filePortrait').value = '';
         document.getElementById('fileAudio').value = '';
-        await loadProfiles();
+        await loadProfiles(d.profile_id);
       } catch (e) {
         document.getElementById('saveProfileMsg').style.color = '#fca5a5';
         document.getElementById('saveProfileMsg').textContent = 'Error: ' + e.message;
@@ -1276,6 +1444,7 @@
     loadProfiles();
     loadBackgrounds();
     syncBgControls();
+    syncCreateControls();
     refreshJobs();
     setInterval(refreshJobs, 2000);
   </script>

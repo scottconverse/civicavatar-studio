@@ -8,6 +8,27 @@ requests for the files below.
 The source of truth is [`setup/manifest.json`](../setup/manifest.json). It is
 compiled into the app, so the page and the manifest cannot disagree.
 
+## OmniVoice voice cloning
+
+**Engines → Voice → Automatic** tries OmniVoice first, then Gufo if OmniVoice
+is unavailable or fails to generate speech. Selecting either engine explicitly
+uses that engine. Gufo also handles transcription.
+
+**Start download** installs OmniVoice alongside Gufo. Setup checks the package
+and weight downloads against pinned SHA-256 hashes. It extracts the native
+server and DLLs to `<tools>/omnivoice` and saves the two Q8_0 weights to
+`<models>/omnivoice`. Setup reads the VoiceStudio package as an archive and
+only copies the runtime files. The portable 7-Zip extractor lives under
+`<tools>/omnivoice-extractor`. [VoiceStudio v0.6.1](https://github.com/debpalash/VoiceStudio/releases/tag/v0.6.1) ·
+[Pinned Q8_0 files](https://huggingface.co/Serveurperso/OmniVoice-GGUF/tree/361609388ae572a820d085185bbbe2a2aac4b30e)
+
+For an existing runtime or model cache, set `CIVICAVATAR_OMNIVOICE_BIN` to the
+server executable and `CIVICAVATAR_OMNIVOICE_MODELS_DIR` to the folder with both
+weights before starting CivicAvatar. The optional
+`CIVICAVATAR_OMNIVOICE_BACKEND` selects the native backend, such as `Vulkan0`
+or `CPU`. Use the Engines page's OmniVoice test to confirm availability and
+play a sample.
+
 ## Where files go
 
 Paths are relative to three folders from the settings file:
@@ -31,6 +52,10 @@ zip items (FFmpeg and Gufo) and for the Python environments.
 
 | Item | Kind | Download size | Licence | Source |
 |---|---|---|---|---|
+| `omnivoice-extractor` | 7zip-sfx | 1.66 MB | See package licence | https://github.com/ip7z/7zip/releases/tag/26.06 |
+| `omnivoice-runtime` | voicestudio-runtime | 174.58 MB | See upstream notices | https://github.com/debpalash/VoiceStudio/releases/tag/v0.6.1 |
+| `omnivoice-base-q8` | file | 656.40 MB | CC-BY-NC-4.0 | https://huggingface.co/Serveurperso/OmniVoice-GGUF/tree/361609388ae572a820d085185bbbe2a2aac4b30e |
+| `omnivoice-tokenizer-q8` | file | 288.89 MB | CC-BY-NC-4.0 | https://huggingface.co/Serveurperso/OmniVoice-GGUF/tree/361609388ae572a820d085185bbbe2a2aac4b30e |
 | `gufo-windows` | zip | 359.8 MB | MIT | https://github.com/gufo-org/gufo/releases/download/v0.40.0/gufo-v0.40.0-windows-x86_64.zip |
 | `ffmpeg-windows` | zip | 264.3 MB | GPL-3.0-or-later | https://github.com/GyanD/codexffmpeg/releases/download/9.1/ffmpeg-9.1-full_build.zip |
 | `ollama-windows` | external | - | MIT | https://ollama.com/download/windows |
@@ -88,6 +113,8 @@ zip items (FFmpeg and Gufo) and for the Python environments.
 - `file`: one file, downloaded to `dest`.
 - `zip`: a zip whose contents go to `dest`; a single top folder is stripped.
 - `git-archive`: a GitHub archive zip at a pinned commit; same handling as `zip`.
+- `7zip-sfx` and `voicestudio-runtime`: extract the needed files from pinned
+  Windows packages without launching the installers.
 - `python`: the base CPython package (a `.nupkg`, which is a zip).
 - `env`: runs `setup/build_envs.ps1 -Engine <engine>`. The script installs the
   base Python, then that engine's packages with pip `--no-deps --require-hashes`
@@ -120,8 +147,9 @@ The release publishes `manifest.release.json` and stages it as
 `GET /api/setup/checks` reports four plain checks:
 
 - Windows 11 (build 22000 or later).
-- The graphics card and its driver version.
-- Free space on the data folder's drive, against the selected downloads plus 10%.
+- The graphics card and its driver version. Setup is supported on AMD
+  Radeon 8060S-class graphics.
+- Free space on the data folder's drive, against the selected parts' space estimate plus 10%.
 - Whether Ollama is installed.
 
 Each check is `ok`, `warn` or `fail` with one sentence.
@@ -134,9 +162,9 @@ Each check is `ok`, `warn` or `fail` with one sentence.
 - A dropped connection is retried three times with a growing delay.
 - The SHA-256 is computed while writing. On a mismatch the `.part` file is
   deleted and the item fails with a plain sentence.
-- A verified file is renamed into place atomically. Zip and archive items are
+- A verified file is renamed into place. Zip and archive items are
   extracted to a temporary folder and moved into place.
-- After a successful item, a `<dest>.sha256ok` file records the size and modified
+- For verified downloads that land as individual files, a `<dest>.sha256ok` marker records the size and modified
   time. The Setup page trusts that marker on later loads so it does not re-hash
   large files; if the file changes, it is hashed again.
 - Cancel keeps the `.part` file, so pressing Start again resumes.
@@ -147,7 +175,7 @@ Each check is `ok`, `warn` or `fail` with one sentence.
 |---|---|
 | `GET /api/setup/checks` | the four pre-checks |
 | `GET /api/setup/plan` | items for this PC's hardware and their present state |
-| `POST /api/setup/start` | start; body `{"only": ["id", ...]}` limits the run |
+| `POST /api/setup/start` | start with `{}` for the complete plan, or limit it with `{"only": ["id", ...]}`; an OmniVoice runtime download also selects the extraction tool |
 | `POST /api/setup/cancel` | stop after the current chunk |
 | `GET /api/setup/status` | progress for every item plus the log tail |
 

@@ -439,6 +439,36 @@ impl AppConfig {
         }
     }
 
+    pub fn omnivoice_exe(&self) -> PathBuf {
+        env_nonempty("CIVICAVATAR_OMNIVOICE_BIN")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| {
+                self.tools_dir
+                    .join("omnivoice")
+                    .join("tts-server-windows-x86_64.exe")
+            })
+    }
+
+    pub fn omnivoice_models(&self) -> (PathBuf, PathBuf) {
+        let dir = env_nonempty("CIVICAVATAR_OMNIVOICE_MODELS_DIR")
+            .map(PathBuf::from)
+            .unwrap_or_else(|| self.models_dir.join("omnivoice"));
+        (
+            dir.join("omnivoice-base-Q8_0.gguf"),
+            dir.join("omnivoice-tokenizer-Q8_0.gguf"),
+        )
+    }
+
+    pub fn omnivoice_ready(&self) -> Result<(), String> {
+        let (model, codec) = self.omnivoice_models();
+        for path in [self.omnivoice_exe(), model, codec] {
+            if !path.metadata().is_ok_and(|m| m.is_file() && m.len() > 0) {
+                return Err(format!("OmniVoice file missing or empty: {}", path.display()));
+            }
+        }
+        Ok(())
+    }
+
     /// The RVM cutout add-on script (`<rvm_addon_dir>/rvm_cutout.py`).
     pub fn rvm_cutout_script(&self) -> PathBuf {
         self.rvm_addon_dir.join("rvm_cutout.py")

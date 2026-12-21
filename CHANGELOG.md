@@ -1,7 +1,27 @@
 # Changelog
 
-All notable user-visible changes to CivicAvatar Studio. This is the first
-public release.
+User-visible changes to CivicAvatar Studio.
+
+## 1.1.1 - 2026-12-20
+
+- The Windows launcher opens Studio consistently, even while the app is running.
+- Studio creates both Photo Avatars and Video Twins. It identifies presenters
+  with saved footage and offers an upload when footage is missing.
+- Video Twin shows its own caption control and keeps photo-only background
+  and render options out of the way.
+
+## 1.1.0 - 2026-12-20
+
+- Automatic voice cloning uses OmniVoice first. Gufo is the voice fallback and
+  continues to transcribe presenter recordings. Both voice engines can be
+  selected and tested in Engines.
+- Setup downloads and verifies the OmniVoice server and both Q8_0 weights.
+  Engine readiness refreshes when Setup finishes.
+- The installer includes the Video Twin mask and the user, technical, and
+  architecture manuals. Silent uninstall runs without a confirmation dialog
+  and keeps presenter data.
+- The landing page and README describe the current workflows and Windows
+  hardware requirements.
 
 ## 1.0.0 - 2026-12-11
 

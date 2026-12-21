@@ -237,6 +237,12 @@ export default function MakeVideoPage() {
 
   const profile = profiles.find((p) => p.id === profileId);
   const hasFootage = profile?.has_twin_footage === true;
+  const readyPresenters = profiles.filter((p) => p.has_twin_footage);
+
+  function selectPresenter(id: string) {
+    setProfileId(id);
+    setFootageError(null);
+  }
 
   async function onCreate(ev: FormEvent) {
     ev.preventDefault();
@@ -442,8 +448,20 @@ export default function MakeVideoPage() {
     !missingTranslation &&
     !making &&
     translating === null &&
-    (mode === "photo" || hasFootage);
+    (mode === "photo" || (hasFootage && !uploading));
   const uploadedBackgrounds = bgFiles.filter((f) => !BUILTIN_FILES.has(f));
+  const footagePicker = (
+    <>
+      <label htmlFor="footage">Footage of the presenter (MP4)</label>
+      <input
+        id="footage"
+        type="file"
+        accept="video/mp4"
+        disabled={uploading || profile === undefined}
+        onChange={(ev) => void onUpload(ev.target.files?.[0])}
+      />
+    </>
+  );
 
   return (
     <section className="page">
@@ -457,25 +475,23 @@ export default function MakeVideoPage() {
         <select
           id="presenter"
           value={profileId}
-          onChange={(ev) => setProfileId(ev.target.value)}
+          disabled={uploading}
+          onChange={(ev) => selectPresenter(ev.target.value)}
         >
           {profiles.map((p) => (
             <option key={p.id} value={p.id}>
-              {p.name}
+              {p.name}{p.has_twin_footage ? " (video ready)" : ""}
             </option>
           ))}
         </select>
-        <p className={hasFootage ? "ok-line" : "hint"}>
-          {hasFootage ? "Video Twin ready" : "No twin footage yet"}
-        </p>
       </article>
 
       <article className="card">
-        <h2>Look</h2>
+        <h2>Video format</h2>
         <label>
           <input
             type="radio"
-            name="look"
+            name="video-format"
             value="photo"
             checked={mode === "photo"}
             onChange={() => setMode("photo")}
@@ -485,29 +501,49 @@ export default function MakeVideoPage() {
         <label>
           <input
             type="radio"
-            name="look"
+            name="video-format"
             value="twin"
             checked={mode === "twin"}
-            disabled={!hasFootage}
             onChange={() => setMode("twin")}
           />{" "}
           Video Twin
         </label>
-        {!hasFootage && (
-          <p className="hint">
-            Video Twin needs footage of the presenter. Upload a short video of them talking.
-          </p>
+        {mode === "photo" ? (
+          <p className="hint">Animate the presenter’s portrait.</p>
+        ) : (
+          <>
+            <p className="hint">Use a video of the presenter with a new script.</p>
+            {hasFootage ? (
+              <>
+                <p className="ok-line" role="status">Video Twin ready. The presenter’s footage is already attached.</p>
+                <details>
+                  <summary>Replace footage</summary>
+                  {footagePicker}
+                </details>
+              </>
+            ) : (
+              <>
+                <p className="hint">Upload a short MP4 of this presenter speaking.</p>
+                {readyPresenters.length === 1 && (
+                  <button
+                    type="button"
+                    className="btn"
+                    disabled={uploading}
+                    onClick={() => selectPresenter(readyPresenters[0].id)}
+                  >
+                    Use {readyPresenters[0].name}’s existing footage
+                  </button>
+                )}
+                {readyPresenters.length > 1 && (
+                  <p className="hint">Or choose a presenter marked “video ready” above.</p>
+                )}
+                {footagePicker}
+              </>
+            )}
+            {uploading && <p className="hint" role="status">Uploading the footage. Please wait.</p>}
+            {footageError !== null && <p className="error" role="alert">{footageError}</p>}
+          </>
         )}
-        <label htmlFor="footage">Footage of the presenter (MP4)</label>
-        <input
-          id="footage"
-          type="file"
-          accept="video/mp4"
-          disabled={uploading || profile === undefined}
-          onChange={(ev) => void onUpload(ev.target.files?.[0])}
-        />
-        {uploading && <p className="hint">Uploading the footage. Please wait.</p>}
-        {footageError !== null && <p className="error">{footageError}</p>}
       </article>
 
       {mode === "photo" && (

@@ -78,6 +78,61 @@ describe("Setup downloads", () => {
     expect(screen.getByRole("button", { name: "Cancel" })).toBeEnabled();
   });
 
+  it("installs the default OmniVoice and Gufo items and refreshes readiness", async () => {
+    const user = userEvent.setup();
+    const ids = [
+      "omnivoice-extractor",
+      "omnivoice-runtime",
+      "omnivoice-base-q8",
+      "omnivoice-tokenizer-q8",
+      "gufo-windows",
+    ];
+    const items = ids.map((id) => ({ ...setupPlanFixture.items[1], id }));
+    const total = items.reduce((bytes, item) => bytes + item.bytes_total, 0);
+    let installed = false;
+    let statusReads = 0;
+    const { calls } = mockFetch(
+      routes({
+        "GET /api/setup/plan": () =>
+          json({ running: false, items, total_bytes: total, done_bytes: 0 }),
+        "GET /api/engines": () =>
+          json({
+            ...enginesFixture,
+            engines: enginesFixture.engines.map((engine) =>
+              engine.id === "voice.omnivoice" && !installed
+                ? { ...engine, status: "not_ready" }
+                : engine,
+            ),
+          }),
+        "POST /api/setup/start": () => json({ started: ids }),
+        "GET /api/setup/status": () => {
+          installed = ++statusReads > 1;
+          return json({
+            running: !installed,
+            items: items.map((item) => ({
+              ...item,
+              state: installed ? "present-ok" : "downloading",
+            })),
+            total_bytes: total,
+            done_bytes: installed ? total : 0,
+          });
+        },
+      }),
+    );
+    renderPage();
+
+    const omni = await screen.findByRole("row", { name: /OmniVoice/ });
+    expect(within(omni).getByText("Not ready")).toBeInTheDocument();
+    const list = screen.getByRole("list", { name: "Download items" });
+    for (const id of ids) {
+      expect(within(list).getByText(id)).toBeInTheDocument();
+    }
+    await user.click(screen.getByRole("button", { name: "Start download" }));
+    expect(calls).toContainEqual({ url: "/api/setup/start", method: "POST", body: "{}" });
+    expect(await within(omni).findByText("Ready", {}, { timeout: 3000 })).toBeInTheDocument();
+    expect(within(list).getAllByText("Ready")).toHaveLength(ids.length);
+  });
+
   it("shows a plain sentence when the download cannot start", async () => {
     const user = userEvent.setup();
     mockFetch(

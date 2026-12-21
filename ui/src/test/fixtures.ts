@@ -108,6 +108,15 @@ export const enginesFixture: EnginesResponse = {
       status_detail: "Antigravity CLI is not installed.",
     },
     {
+      id: "voice.omnivoice",
+      job: "voice",
+      label: "OmniVoice",
+      where: "local",
+      built: true,
+      status: "ready",
+      status_detail: "OmniVoice runtime and model found.",
+    },
+    {
       id: "voice.gufo",
       job: "voice",
       label: "Gufo voice",
@@ -147,7 +156,7 @@ export const enginesFixture: EnginesResponse = {
   choices: { writer: "auto", voice: "auto", face: "auto", ears: "auto" },
   auto_order: {
     writer: ["writer.ollama-local"],
-    voice: ["voice.gufo"],
+    voice: ["voice.omnivoice", "voice.gufo"],
     face: ["face.flashhead"],
     ears: ["ears.gufo"],
   },

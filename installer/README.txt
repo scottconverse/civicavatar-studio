@@ -1,8 +1,9 @@
 CivicAvatar Studio
 ==================
 
-CivicAvatar Studio makes talking-presenter videos on this PC. Everything runs
-locally: your presenter photos, voices and clips stay on this computer.
+CivicAvatar Studio makes talking-presenter videos on Windows 11 on supported
+AMD Ryzen AI Max systems. Presenter photos, voices and clips are processed
+locally.
 
 First run
 ---------
@@ -12,10 +13,13 @@ engines and models are downloaded. Setup checks your Windows version, graphics
 card and free disk space, then downloads each part from its public source and
 checks its SHA-256.
 
-The installer does not include the engine models, FFmpeg, Python environments
-or the optional RVM cutout add-on. Setup downloads them into
-%LOCALAPPDATA%\CivicAvatar. The download is large (about 25 GB) and can be
-paused and resumed.
+Choose Start download to install the engines, models, FFmpeg and Python
+environments into %LOCALAPPDATA%\CivicAvatar. Setup shows the total required
+space and supports cancellation and resume. Automatic voice cloning starts
+with OmniVoice. Gufo is the fallback and transcribes voice samples.
+
+Open docs\MANUAL.md in the program folder for the user, technical and
+architecture guides.
 
 Your data
 ---------

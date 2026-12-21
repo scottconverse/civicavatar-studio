@@ -85,6 +85,7 @@ pub static REGISTRY: &[Engine] = &[
         true
     ),
     // Voice
+    engine!("voice.omnivoice", "voice", "OmniVoice", "local", true),
     engine!("voice.gufo", "voice", "Gufo Qwen3-TTS", "local", true),
     // Face
     engine!("face.flashhead", "face", "FlashHead", "local", true),
@@ -269,6 +270,10 @@ impl Engine {
                     "No Ollama Cloud model signed in. Run ollama signin.",
                 ),
             },
+            "voice.omnivoice" => match cfg.omnivoice_ready() {
+                Ok(()) => st(STATUS_READY, "OmniVoice runtime and model found."),
+                Err(error) => st(STATUS_NOT_READY, error),
+            },
             "voice.gufo" | "ears.gufo" => {
                 if cfg.gufo_exe.exists() {
                     st(STATUS_READY, "Gufo found.")
@@ -405,7 +410,7 @@ mod tests {
     #[test]
     fn auto_orders_match_plan() {
         assert_eq!(auto_order("writer"), vec!["writer.ollama-local"]);
-        assert_eq!(auto_order("voice"), vec!["voice.gufo"]);
+        assert_eq!(auto_order("voice"), vec!["voice.omnivoice", "voice.gufo"]);
         assert_eq!(auto_order("face"), vec!["face.flashhead"]);
         assert_eq!(auto_order("ears"), vec!["ears.gufo"]);
     }
@@ -498,6 +503,7 @@ mod tests {
     #[test]
     fn choice_validation() {
         assert!(validate_choice("writer", "auto").is_ok());
+        assert!(validate_choice("voice", "voice.omnivoice").is_ok());
         assert!(validate_choice("voice", "voice.gufo").is_ok());
         assert!(validate_choice("writer", "writer.claude-code").is_ok());
         // Unknown job.

@@ -27,6 +27,8 @@ pub const MANIFEST_JSON: &str = include_str!("../../setup/manifest.json");
 
 const CHUNK_UPDATE: Duration = Duration::from_millis(200);
 const RETRIES: u32 = 3;
+const OMNIVOICE_EXTRACTOR: &str = "omnivoice-extractor";
+const OMNIVOICE_RUNTIME: &str = "omnivoice-runtime";
 
 #[derive(Clone, Debug, Deserialize)]
 pub struct Manifest {
@@ -205,12 +207,16 @@ impl SetupState {
         self.running.load(Ordering::SeqCst)
     }
 
-    /// Clear the cancel flag and mark the job running. The caller then spawns
-    /// [`run_job`].
-    pub fn begin(&self) {
+    /// Claim the one installer slot before the caller spawns [`run_job`].
+    pub fn try_begin(&self) -> bool {
+        let mut log = self.log.lock().unwrap();
+        if self.is_running() {
+            return false;
+        }
         self.cancel.store(false, Ordering::SeqCst);
+        log.clear();
         self.running.store(true, Ordering::SeqCst);
-        self.log.lock().unwrap().clear();
+        true
     }
 
     pub fn request_cancel(&self) {
@@ -752,6 +758,101 @@ fn replace_file(part: &Path, dest: &Path) -> Result<(), DownloadError> {
         .map_err(|e| DownloadError::Failed(format!("Could not move the file into place: {e}")))
 }
 
+async fn run_extractor(
+    state: &SetupState,
+    mut command: tokio::process::Command,
+) -> Result<(), DownloadError> {
+    #[cfg(windows)]
+    command.creation_flags(0x0800_0000); // CREATE_NO_WINDOW
+    command.kill_on_drop(true);
+    let output = tokio::select! {
+        output = command.output() => output.map_err(|e| {
+            DownloadError::Failed(format!("Could not start archive extraction: {e}"))
+        })?,
+        _ = async {
+            while !state.cancel.load(Ordering::SeqCst) {
+                tokio::time::sleep(Duration::from_millis(150)).await;
+            }
+        } => return Err(DownloadError::Cancelled),
+    };
+    if !output.status.success() {
+        return Err(DownloadError::Failed(format!(
+            "Archive extraction failed ({}): {}",
+            output.status,
+            String::from_utf8_lossy(&output.stderr).trim()
+        )));
+    }
+    Ok(())
+}
+
+/// Extract the pinned Windows packages as data. Neither installer is executed.
+async fn extract_omnivoice_package(
+    state: &SetupState,
+    roots: &Roots,
+    item: &Item,
+    part: &Path,
+    dest: &Path,
+) -> Result<(), DownloadError> {
+    let stage = dest.with_extension("extract");
+    let payload = stage.join("payload");
+    // The staging folder is dedicated to this item. A previous interrupted
+    // process may have left files here; validate only the current extraction.
+    if stage.exists() {
+        fs::remove_dir_all(&stage)
+            .map_err(|e| DownloadError::Failed(format!("Could not clear extraction staging: {e}")))?;
+    }
+    fs::create_dir_all(&payload)
+        .map_err(|e| DownloadError::Failed(format!("Could not make extraction staging: {e}")))?;
+    let result = async {
+        if item.kind == "7zip-sfx" {
+            let tar = std::env::var_os("SystemRoot")
+                .map(PathBuf::from)
+                .ok_or_else(|| DownloadError::Failed("Windows SystemRoot is missing.".into()))?
+                .join("System32").join("tar.exe");
+            let mut command = tokio::process::Command::new(tar);
+            command.arg("-xf").arg(part).arg("-C").arg(&payload)
+                .args(["7z.exe", "7z.dll", "License.txt"]);
+            run_extractor(state, command).await?;
+        } else {
+            let extractor = state.manifest.item(OMNIVOICE_EXTRACTOR)
+                .filter(|helper| present_state(roots, helper).state == "present-ok")
+                .and_then(|helper| dest_path(roots, helper))
+                .ok_or_else(|| DownloadError::Failed("The 7-Zip extraction tool is missing.".into()))?
+                .join("7z.exe");
+            let mut outer_dir = std::ffi::OsString::from("-o");
+            outer_dir.push(&stage);
+            let mut outer = tokio::process::Command::new(&extractor);
+            outer.args(["x", "-y", "-tNsis"]).arg(outer_dir).arg(part)
+                .arg("$PLUGINSDIR/app-64.7z");
+            run_extractor(state, outer).await?;
+
+            let mut inner_dir = std::ffi::OsString::from("-o");
+            inner_dir.push(&payload);
+            let mut inner = tokio::process::Command::new(&extractor);
+            inner.args(["e", "-y", "-t7z"]).arg(inner_dir)
+                .arg(stage.join("$PLUGINSDIR").join("app-64.7z"))
+                .args(["resources/bin/tts-server-windows-x86_64.exe", "resources/bin/*.dll"]);
+            run_extractor(state, inner).await?;
+        }
+
+        if !folder_files_present(&payload, item) {
+            return Err(DownloadError::Failed("The archive is missing expected runtime files.".into()));
+        }
+        if state.cancel.load(Ordering::SeqCst) {
+            return Err(DownloadError::Cancelled);
+        }
+        if dest.exists() {
+            merge_into(&payload, dest)?;
+        } else {
+            fs::rename(&payload, dest)
+                .map_err(|e| DownloadError::Failed(format!("Could not install the extracted files: {e}")))?;
+        }
+        Ok(())
+    }.await;
+    let _ = fs::remove_dir_all(&stage);
+    result
+}
+
 /// Download and install one item. External items are never downloaded.
 async fn install_item(
     state: &Arc<SetupState>,
@@ -775,7 +876,9 @@ async fn install_item(
     };
     let url = state.manifest.resolved_url(item);
 
-    let is_archive = matches!(item.kind.as_str(), "zip" | "git-archive");
+    let is_archive = matches!(
+        item.kind.as_str(), "zip" | "git-archive" | "7zip-sfx" | "voicestudio-runtime"
+    );
     let part = if is_archive {
         dest.with_file_name(format!(
             "{}.part",
@@ -798,6 +901,11 @@ async fn install_item(
             if dest.is_dir() {
                 write_cache(&dest);
             }
+        }
+        "7zip-sfx" | "voicestudio-runtime" => {
+            state.set(&item.id, |s| s.message = Some("Extracting runtime files…".into()));
+            extract_omnivoice_package(state, roots, item, &part, &dest).await?;
+            let _ = fs::remove_file(&part);
         }
         "python" => {
             // A .nupkg is a zip: extract so tools\python.exe lands in dest.
@@ -983,7 +1091,10 @@ pub fn selected_items(state: &SetupState, hw: &Hardware, only: &[String]) -> Vec
         .items
         .iter()
         .filter(|i| hardware_matches(hw, &i.hardware))
-        .filter(|i| only.is_empty() || only.iter().any(|id| id == &i.id))
+        .filter(|i| {
+            only.is_empty() || only.contains(&i.id)
+                || (i.id == OMNIVOICE_EXTRACTOR && only.iter().any(|id| id == OMNIVOICE_RUNTIME))
+        })
         .cloned()
         .collect()
 }
@@ -1064,8 +1175,8 @@ pub async fn run_job(state: Arc<SetupState>, roots: Roots, items: Vec<Item>) {
         }
     }
     *state.current.lock().unwrap() = None;
-    state.running.store(false, Ordering::SeqCst);
     state.log("done".to_string());
+    state.running.store(false, Ordering::SeqCst);
 }
 
 // ---------------------------------------------------------------------------
@@ -1705,6 +1816,37 @@ mod setup_tests {
     }
 
     #[test]
+    fn setup_selects_omnivoice_and_keeps_gufo() {
+        let state = SetupState::from_manifest(Manifest::builtin());
+        let default = selected_items(&state, &hw(), &[]);
+        for id in [
+            OMNIVOICE_EXTRACTOR,
+            OMNIVOICE_RUNTIME,
+            "omnivoice-base-q8",
+            "omnivoice-tokenizer-q8",
+            "gufo-windows",
+            "qwen3-tts-model",
+            "qwen3-asr-model-1",
+        ] {
+            assert!(default.iter().any(|item| item.id == id && item.required), "{id}");
+        }
+        let retry = selected_items(&state, &hw(), &[OMNIVOICE_RUNTIME.to_string()]);
+        let ids: Vec<_> = retry.iter().map(|item| item.id.as_str()).collect();
+        assert_eq!(ids, [OMNIVOICE_EXTRACTOR, OMNIVOICE_RUNTIME]);
+    }
+
+    #[test]
+    fn setup_allows_one_install_at_a_time() {
+        let state = SetupState::from_manifest(Manifest::builtin());
+        assert!(state.try_begin());
+        state.request_cancel();
+        state.log("first request still owns the install");
+        assert!(!state.try_begin());
+        assert!(state.cancel.load(Ordering::SeqCst));
+        assert_eq!(state.log_lines(), ["first request still owns the install"]);
+    }
+
+    #[test]
     fn a_shared_folder_is_not_present_until_this_item_s_file_lands() {
         let dir = temp_dir("folder-files");
         let roots = roots(&dir);
@@ -1865,6 +2007,7 @@ mod setup_tests {
                 matches!(
                     item.kind.as_str(),
                     "file" | "zip" | "git-archive" | "python" | "env" | "external"
+                        | "7zip-sfx" | "voicestudio-runtime"
                 ),
                 "kind for {}",
                 item.id

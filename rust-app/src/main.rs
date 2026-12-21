@@ -1466,7 +1466,7 @@ async fn test_engine(
     // One GPU lock shared with studio jobs: never use the GPU at the same time.
     let is_gpu = matches!(
         id.as_str(),
-        "voice.gufo" | "ears.gufo" | "face.flashhead" | "face.video-twin"
+        "voice.omnivoice" | "voice.gufo" | "ears.gufo" | "face.flashhead" | "face.video-twin"
     );
     let _gpu = if is_gpu {
         match tokio::time::timeout(
@@ -1594,7 +1594,12 @@ async fn post_setup_start(
         ));
     }
     let ids: Vec<String> = items.iter().map(|i| i.id.clone()).collect();
-    st.setup.begin();
+    if !st.setup.try_begin() {
+        return Err((
+            StatusCode::CONFLICT,
+            "A download is already running.".to_string(),
+        ));
+    }
     let state = std::sync::Arc::clone(&st.setup);
     let roots = setup::Roots::from_config(&st.cfg);
     tokio::spawn(setup::run_job(state, roots, items));
@@ -2652,7 +2657,6 @@ mod update_tests {
         let st = test_state("http://127.0.0.1:1/never");
         let body = health(State(st)).await.0;
         assert_eq!(body["version"], json!(env!("CARGO_PKG_VERSION")));
-        assert_eq!(body["version"], json!("1.0.0"));
     }
 
     #[tokio::test]

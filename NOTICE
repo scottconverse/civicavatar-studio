@@ -8,6 +8,9 @@ setup/manifest.json and docs/COMPONENTS.md.
 
 Name                     Licence                              Source
 -----------------------  -----------------------------------  ------------------------------------------------
+OmniVoice runtime       See VoiceStudio upstream notices     https://github.com/debpalash/VoiceStudio/releases/tag/v0.6.1
+OmniVoice GGUF weights  CC-BY-NC-4.0                         https://huggingface.co/Serveurperso/OmniVoice-GGUF
+7-Zip extraction tool   See upstream package licence           https://github.com/ip7z/7zip/releases/tag/26.06
 Gufo (voice + ears)      MIT                                  https://github.com/gufo-org/gufo
 FFmpeg / ffprobe         GPL-3.0-or-later                     https://github.com/GyanD/codexffmpeg
 Ollama (separate)        MIT                                  https://ollama.com
