@@ -61,14 +61,12 @@ h1 em { color: var(--blue); font-style: normal; }
 .button { display: inline-flex; align-items: center; justify-content: center; min-height: 46px; margin-top: 1.15rem; padding: .55rem 1rem; border-radius: 4px; background: var(--blue); color: white; font-weight: 600; text-decoration: none; }
 .button:hover { background: var(--blue-dark); }
 .workflow, .requirements { padding-block: clamp(3rem, 7vw, 5.6rem); display: grid; gap: 1.5rem clamp(2rem, 7vw, 6rem); grid-template-columns: 1fr 1.15fr; align-items: start; }
-.workflow { align-items: center; }
+.workflow h2 + p { margin-top: 0.85rem; }
 .mode { max-width: 40ch; padding-block: .9rem; border-bottom: 1px solid var(--rule); }
-.mode:first-of-type { margin-top: .8rem; }
-.mode p, .portrait figcaption { color: var(--muted); }
+.mode:first-child { padding-top: 0; }
+.mode p { color: var(--muted); }
 .mode h3 { font-size: 1.1rem; }
 .workflow .text-link { display: inline-block; margin-top: 1.05rem; }
-.portrait img { display: block; width: 100%; height: auto; border-radius: 10px; }
-.portrait figcaption { margin-top: .5rem; font-size: .9rem; }
 .local { background: #e4e6c4; }
 .local-inner { padding-block: clamp(1.9rem, 4vw, 3.2rem); display: grid; grid-template-columns: 1fr 1.15fr; align-items: center; gap: .8rem clamp(2rem, 7vw, 6rem); }
 .local h2 { font-size: clamp(2.65rem, 5vw, 4rem); }
@@ -95,7 +93,6 @@ details p { margin-bottom: .85rem; }
   .hero-intro, .workflow, .local-inner, .requirements { grid-template-columns: 1fr; }
   .hero-intro { gap: .9rem; }
   h1 { font-size: clamp(3.55rem, 13vw, 5.2rem); }
-  .portrait { grid-row: 1; }
 }
 @media (max-width: 380px) {
   .brand { font-size: 1.2rem; }
