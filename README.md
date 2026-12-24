@@ -12,10 +12,10 @@ with captions if you want them.
 ## Make a presenter video
 
 1. Run the Windows installer and open **CivicAvatar Studio** from the Start menu.
-2. In **Setup**, check the graphics card and disk space, then choose **Start download**.
-3. In **Make a video**, create a presenter with a photo and voice sample you have permission to use.
+2. Choose **Setup & engines**, check the graphics card and disk space, then choose **Start download**. When it finishes, choose **Back to Studio**.
+3. In **Presenters & Capture**, create a presenter with a photo and voice sample you have permission to use.
 4. In **Studio**, choose **Photo avatar** to animate a portrait or **Video Twin** to use a presenter's saved clip or upload an MP4.
-5. Add your script, choose captions if needed, and press **Make video**. Play the finished clip under **Your videos**.
+5. Add your script and press **Make Video**. Play the finished clip in the **Media Library**.
 
 ## What runs on your PC
 
@@ -24,12 +24,10 @@ provides fallback cloning. The photo pipeline renders motion from a portrait.
 Video Twin uses footage you provide. Both can write caption files alongside
 the MP4.
 
-During lip-sync, the Studio code blends the reconstructed mouth mask inward
-before compositing, leaving model weights and settings alone.
-
 The installer targets Windows 11 x64 on AMD Ryzen AI Max with Radeon 8060S-class
-graphics (`gfx1151`). Setup downloads and verifies the model and engine files,
-so check its disk estimate before starting. Rendering is local after the
+graphics (`gfx1151`). Setup downloads about 45 GB of model and engine files and
+verifies them. It asks for about 68 GB of free disk space before it starts.
+Rendering is local after the
 downloads. Drafting and translation are optional. Choosing a cloud Writer sends
 the text for that Writer task to its provider.
 

@@ -17,7 +17,9 @@ space shown, then choose **Start download**. Setup retrieves the voice and
 video engines, models, and tools and verifies the downloaded files. It installs
 OmniVoice and Gufo together. The **Ready** label identifies installed parts.
 If you stop a download, choose **Start download** later to resume a partial
-file. Leave enough free space for both extraction and the installed parts.
+file. Setup downloads about 45 GB and asks for about 68 GB of free disk space
+before it starts. The disk space figure includes spare room and space for the
+optional local Writer model, which Setup does not download.
 Internet access is needed to download them. Voice cloning and rendering run
 locally once their inputs are in place.
 
@@ -66,9 +68,12 @@ cloud Writer uses its provider for the draft or translation.
 | Downloaded weights, tools, and Python environments | `models`, `tools`, and `envs` under the data folder |
 
 If a job fails, open its status in **Media Library** to see the stage and
-error. Where the render left recoverable frames, the local API may be able to
-save a partial clip. You can also cancel a queued or running job through the
-API. [Job status and recovery](API.md#post-apijobsidrecover)
+error. If the render left usable frames, **Studio** shows **Recover Partial** for
+that job. Choose it to save a partial clip. Scripts can do the same through the
+[local API](API.md#post-apijobsidrecover).
+
+To stop a queued or running job, select it in **Media Library**. It opens in
+**Studio**, where you can choose **Cancel**.
 
 If Setup reports insufficient space, free space on the data drive before
 retrying. If **Video Twin** is unavailable, upload the presenter footage or

@@ -1,6 +1,7 @@
 # CivicAvatar Studio architecture
 
-The Windows launcher starts the Rust application and opens its React UI.
+The Windows launcher starts the Rust application and opens the Studio page at
+`/`. The React UI at `/app/` holds Setup, Engines, Sign-ins and Make a video.
 Studio jobs, native engines and wrappers run on the same workstation.
 The API and the native speech servers use loopback addresses.
 
@@ -18,7 +19,7 @@ The API and the native speech servers use loopback addresses.
 
 ```mermaid
 flowchart LR
-    UI["React in browser"]
+    UI["Studio and React pages in browser"]
     MCP["MCP adapter over stdio"]
     RS["Rust HTTP server on loopback"]
     JOB["GPU job worker"]

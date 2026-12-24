@@ -1,7 +1,7 @@
 # CivicAvatar local API
 
 The app runs a small HTTP API on **127.0.0.1 only**. It is meant for programs on
-this computer: curl, scripts, the `civic-avatar.exe mcp` server, TownReporter.
+this computer: curl, scripts and the `civic-avatar.exe mcp` server.
 It is not reachable from other machines, even when the app is running.
 
 ## Where it listens
@@ -35,7 +35,7 @@ The guard answers **403** with a JSON body in plain words when:
 ```
 
 Requests with no `Origin`, no `Sec-Fetch-Site` and no `Host` (as curl and the
-MCP server send) pass. The UI at `/app` and the old page at `/` are not API
+MCP server send) pass. The Studio page at `/` and the UI at `/app` are not API
 routes and are served normally.
 
 Other routes return a plain-text error body with their status code, unless a
@@ -108,7 +108,7 @@ On:
 - `url` is present only for an `https://github.com/` link.
 - The answer is cached in memory for 24 hours. `?force=1` re-checks now (the
   Setup page's "Check now" button).
-- Any problem (offline, a 404 while the repo is private, bad JSON) still
+- Any problem (offline, a 404, bad JSON) still
   answers 200 with `error` in plain words and `newer: false`.
 - The request has a 5 s timeout and the User-Agent `CivicAvatar-update-check`.
   It sends no cookies, no query data and nothing about the person.
@@ -157,8 +157,8 @@ curl http://127.0.0.1:8787/api/backgrounds
 ### `POST /api/jobs` — make a video
 
 JSON body. `script_text` is the only required field. The job is queued and the
-call returns at once; poll `GET /api/jobs/:id` until `status` is `SUCCEEDED` or
-`FAILED`. A video takes several minutes (it renders on the local GPU).
+call returns at once; poll `GET /api/jobs/:id` until `status` is `SUCCEEDED`,
+`FAILED`, `CANCELLED` or `INTERRUPTED`. A video takes several minutes (it renders on the local GPU).
 
 | field | type | default | notes |
 | --- | --- | --- | --- |
@@ -200,7 +200,7 @@ The 60 newest jobs, newest first. Each item is:
 | `title`, `script_text` | as submitted |
 | `profile_id`, `mode`, `language`, `aspect_ratio`, `bg_mode`, `layout` | as submitted |
 | `pace`, `level_audio`, `trim_breaths`, `audio_only`, `model_type`, `captions` | as submitted (booleans stored as 0/1) |
-| `status` | `QUEUED`, `RUNNING`, `SUCCEEDED`, `FAILED` or `CANCELLED` |
+| `status` | `QUEUED`, `RUNNING`, `SUCCEEDED`, `FAILED`, `CANCELLED` or `INTERRUPTED` (the app restarted during the render) |
 | `stage` | a plain-words line for a person |
 | `progress_pct` | 0–100 |
 | `chunk_current`, `chunk_total` | progress in render chunks |
@@ -345,8 +345,7 @@ Tools: `list_presenters`, `list_backgrounds`, `make_video` (returns at once
 with a job id), `job_status`, `job_result` (local file paths when the job has
 SUCCEEDED), `cancel_job`. Every result is text; media is never sent.
 
-Setup for Claude Code and Codex, a JSON config example and a raw transcript:
-`docs/MCP.md`.
+Setup for Claude Code and Codex, and a JSON config example: [MCP](MCP.md).
 
 ## Make a video and wait (bash)
 
@@ -365,7 +364,7 @@ while true; do
   STATUS=$(curl -s $BASE/api/jobs/$JOB | sed -E 's/.*"status":"([^"]+)".*/\1/')
   echo "status: $STATUS"
   case "$STATUS" in
-    SUCCEEDED|FAILED|CANCELLED) break ;;
+    SUCCEEDED|FAILED|CANCELLED|INTERRUPTED) break ;;
   esac
   sleep 10
 done

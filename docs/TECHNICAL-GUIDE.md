@@ -1,7 +1,8 @@
 # CivicAvatar Studio technical guide
 
-The Windows release installs per user. Its Rust process serves the application
-at `http://127.0.0.1:8787/app/`. A separate launcher opens the UI. The manual
+The Windows release installs per user. Its Rust process serves Studio at
+`http://127.0.0.1:8787/` and the Setup and Engines pages at
+`http://127.0.0.1:8787/app/`. A separate launcher opens Studio. The manual
 covers everyday use in the [user guide](USER-GUIDE.md) and process boundaries in
 [architecture](ARCHITECTURE.md).
 
