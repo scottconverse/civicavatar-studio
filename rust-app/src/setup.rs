@@ -1100,9 +1100,11 @@ pub fn selected_items(state: &SetupState, hw: &Hardware, only: &[String]) -> Vec
 }
 
 /// The disk space the selected items need (installed size when known).
+/// Setup never downloads `external` items, so they do not count.
 pub fn disk_total(items: &[Item]) -> u64 {
     items
         .iter()
+        .filter(|i| i.kind != "external")
         .map(|i| i.installed_bytes.unwrap_or(i.size_bytes))
         .sum()
 }
@@ -1877,6 +1879,25 @@ mod setup_tests {
             "rvm_cutout.py"
         );
         let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn disk_total_leaves_out_what_setup_does_not_download() {
+        let state = SetupState::from_manifest(Manifest::builtin());
+        let all = selected_items(&state, &hw(), &[]);
+        let external: Vec<_> = all.iter().filter(|i| i.kind == "external").collect();
+        // The Ollama model is about 19 GB and is a separate install.
+        assert!(external.iter().any(|i| i.size_bytes > 10_000_000_000));
+        let downloaded: Vec<_> = all
+            .iter()
+            .filter(|i| i.kind != "external")
+            .cloned()
+            .collect();
+        let expected: u64 = downloaded
+            .iter()
+            .map(|i| i.installed_bytes.unwrap_or(i.size_bytes))
+            .sum();
+        assert_eq!(disk_total(&all), expected);
     }
 
     #[test]

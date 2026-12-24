@@ -2,6 +2,12 @@
 
 User-visible changes to CivicAvatar Studio.
 
+## Unreleased
+
+- Setup no longer counts the optional Ollama model in the free disk space it
+  asks for. Setup does not download that model. The check now asks for about
+  48 GB, down from about 67 GB.
+
 ## 1.1.2 - 2026-12-21
 
 - The Studio code blends the reconstructed mouth mask inward before compositing,

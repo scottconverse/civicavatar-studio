@@ -10,7 +10,7 @@ First run
 After installing, start CivicAvatar Studio from the Start menu. Studio opens in
 your browser at http://127.0.0.1:8787/. Choose Setup & engines. Setup checks
 your Windows version, graphics card and free disk space, then downloads each
-part from its public source and checks its SHA-256. It asks for about 68 GB of
+part from its public source and checks its SHA-256. It asks for about 48 GB of
 free disk space.
 
 Choose Start download to install the engines, models, FFmpeg and Python
