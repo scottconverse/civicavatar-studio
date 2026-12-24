@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "generated": "2026-12-20",
-  "notes": "CivicAvatar Studio 1.1.2 Setup manifest. Download SHA-256 values pin the bytes from public sources or the versioned CivicAvatar release. Each destination is relative to its configured models, tools or envs root. OmniVoice installs from the pinned VoiceStudio package and two Q8_0 files, alongside Gufo synthesis and transcription.",
+  "notes": "CivicAvatar Studio 1.1.3 Setup manifest. Download SHA-256 values pin the bytes from public sources or the versioned CivicAvatar release. Each destination is relative to its configured models, tools or envs root. OmniVoice installs from the pinned VoiceStudio package and two Q8_0 files, alongside Gufo synthesis and transcription.",
   "release_base": "https://github.com/scottconverse/civicavatar-studio/releases/download/v{version}",
   "version_source": "Cargo",
   "roots": {

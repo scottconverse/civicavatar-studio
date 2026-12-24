@@ -1,4 +1,4 @@
-# CivicAvatar Studio 1.1.2 manual
+# CivicAvatar Studio 1.1.3 manual
 
 ## User
 

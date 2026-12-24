@@ -7,8 +7,8 @@ and a voice you have permission to use.
 ## Install and download the engines
 
 You need Windows 11 x64 and an AMD Ryzen AI Max system with Radeon 8060S-class
-graphics (`gfx1151`). Download `CivicAvatar-Studio-Setup-1.1.2.exe` from the
-[release page](https://github.com/scottconverse/civicavatar-studio/releases/tag/v1.1.2).
+graphics (`gfx1151`). Download `CivicAvatar-Studio-Setup-1.1.3.exe` from the
+[release page](https://github.com/scottconverse/civicavatar-studio/releases/tag/v1.1.3).
 Run the installer for your Windows account, then open **CivicAvatar Studio**
 from the Start menu.
 
@@ -17,9 +17,8 @@ space shown, then choose **Start download**. Setup retrieves the voice and
 video engines, models, and tools and verifies the downloaded files. It installs
 OmniVoice and Gufo together. The **Ready** label identifies installed parts.
 If you stop a download, choose **Start download** later to resume a partial
-file. Setup downloads about 45 GB and asks for about 68 GB of free disk space
-before it starts. The disk space figure includes spare room and space for the
-optional local Writer model, which Setup does not download.
+file. Setup downloads about 45 GB and asks for about 48 GB of free disk space
+before it starts. The disk space figure includes some spare room.
 Internet access is needed to download them. Voice cloning and rendering run
 locally once their inputs are in place.
 

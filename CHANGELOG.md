@@ -2,7 +2,7 @@
 
 User-visible changes to CivicAvatar Studio.
 
-## Unreleased
+## 1.1.3 - 2026-12-24
 
 - Setup no longer counts the optional Ollama model in the free disk space it
   asks for. Setup does not download that model. The check now asks for about

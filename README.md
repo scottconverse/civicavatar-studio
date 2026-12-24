@@ -5,7 +5,7 @@ presenter video on your Windows PC. Add a portrait, a voice reference, and a
 script. CivicAvatar Studio produces an MP4 with cloned narration and lip-sync,
 with captions if you want them.
 
-[Download CivicAvatar Studio 1.1.2](https://github.com/scottconverse/civicavatar-studio/releases/tag/v1.1.2) ·
+[Download CivicAvatar Studio 1.1.3](https://github.com/scottconverse/civicavatar-studio/releases/tag/v1.1.3) ·
 [Visit the website](https://scottconverse.github.io/civicavatar-studio/) ·
 [Read the manual](docs/MANUAL.md)
 
@@ -26,7 +26,7 @@ the MP4.
 
 The installer targets Windows 11 x64 on AMD Ryzen AI Max with Radeon 8060S-class
 graphics (`gfx1151`). Setup downloads about 45 GB of model and engine files and
-verifies them. It asks for about 68 GB of free disk space before it starts.
+verifies them. It asks for about 48 GB of free disk space before it starts.
 Rendering is local after the
 downloads. Drafting and translation are optional. Choosing a cloud Writer sends
 the text for that Writer task to its provider.

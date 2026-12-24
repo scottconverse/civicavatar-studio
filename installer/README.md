@@ -26,7 +26,7 @@ SHA-256 hashes.
    for the three folders.
 
    ```powershell
-   iscc '/DAppVersion=1.1.2' '/DStageDir=<stage>' '/DOutDir=<release>' `
+   iscc '/DAppVersion=1.1.3' '/DStageDir=<stage>' '/DOutDir=<release>' `
      '/DSignedRelease=<uninstaller-cache-directory>' installer/CivicAvatar.iss
    ```
 
@@ -34,7 +34,7 @@ SHA-256 hashes.
    signing cache and requests a signature. Sign that file, place the signed
    copy at the same cache path, then run the same Inno command again. The
    final Setup executable embeds that signed uninstaller.
-4. Sign `release/CivicAvatar-Studio-Setup-1.1.2.exe`. Verify the installer
+4. Sign `release/CivicAvatar-Studio-Setup-1.1.3.exe`. Verify the installer
    and its installed executable signatures, then generate `SHA256SUMS.txt`
    from the final release files. The staging script does not write release
    checksums.
